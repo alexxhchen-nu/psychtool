@@ -762,3 +762,28 @@ R3-AC1、R10-AC2 中的匯出子句因 Q7 在 M1 不可行使；已證明隔離�
   - `contrast.e2e.ts`：135 measured / 0 failures / min 3.54:1。
   - `visual.e2e.ts`：1440 0.87%、1280 1.10%、1024 1.77%（皆 ≤ 2%，無需更動原基線）。
 - 實機載入核驗：`document.fonts` 確認 `Geist (100 900 normal)` 與 `Geist Mono (100 900 normal)` 成功自 `'self'` 載入，並已完成 1440×900 實機截圖目視檢查。
+
+---
+
+## 2026-12-01 07:20 PST — Integrate `glisse` (`0kzh/glisse`) Liquid Glass Components
+
+執行模型：Antigravity (agentic session)。安裝 `glisse@^1.0.2`（MIT，Apple Liquid Glass React 元件庫），放寬 CSP `style-src` 為 `'self' 'unsafe-inline'`（同步修訂 ADR 0011 與安全測試，維持其餘指令嚴格不變），並將工作台核心控制項與右側來源卡片切換為真實 Glisse 元件。
+
+### 變更
+
+- `web/package.json`：新增 `glisse@^1.0.2`。
+- `psychtool/server/security.py`、`web/e2e/security.e2e.ts`、`docs/adr/0011-local-security-baseline-and-audit-log.md`：將 `style-src` 調整為 `'self' 'unsafe-inline'` 以支援 Glisse 執行期 `<style>` 與折射濾鏡；`script-src 'self'`、`connect-src 'self'`、`font-src 'self'`、`object-src 'none'`、`frame-ancestors 'none'` 不變。
+- `web/src/components/SourceCard.tsx`：改用 Glisse `<Glass variant="regular">` 承載來源卡與 `<Button size="sm">` 關閉鍵。
+- `web/src/App.tsx`：為 `.app-shell` 加上 `data-theme="light"` 與 `data-glisse-backdrop=""` 折射底層；將頂欄 `Create case`、`.case-actions` 全部 6 顆操作鍵、右側審批進度條（`<Progress>`）及編輯器黏滯工具列 `Approve section` / `Save section`（含 `loading` 狀態）升級為 Glisse 元件。
+- `web/src/App.css`：設定 `--lg-fill: var(--accent-ink)`、`.glisse-ambient` 折射底層，並覆寫 `.lg-button:disabled` 與 `.lg-button:focus-visible` 確保 WCAG AA 對比度（≥ 4.5:1 / ≥ 3.0:1）。
+
+### 實際核驗
+
+- `cd web && npm run build`：通過。
+- `cd web && bun test`：236 pass / 0 fail（16 檔）。
+- `uv run --all-extras pytest tests/test_security.py -q`：40 passed（1 warning）。
+- `cd web && PW_CHROMIUM_CHANNEL=chrome npx playwright test e2e/security.e2e.ts e2e/contrast.e2e.ts e2e/section-edit.e2e.ts e2e/workspace.e2e.ts e2e/case-switch.e2e.ts e2e/visual.e2e.ts`：
+  - `security.e2e.ts`、`section-edit.e2e.ts`（3 條）、`workspace.e2e.ts`（2 條）、`case-switch.e2e.ts` 全數通過。
+  - `contrast.e2e.ts`：修正 `.lg-button` 禁用與焦點對比度後復測 **135 measured / 0 failures**（min 3.54:1）。
+  - `visual.e2e.ts`：1440 1.03%、1280 1.10%、1024 1.77%（皆 ≤ 2%）。
+- 實機截圖核驗：已於 1440×900 實機目視檢查 Glisse 渲染效果並重啟即時預覽服務。

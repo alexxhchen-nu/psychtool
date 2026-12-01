@@ -61,6 +61,7 @@
   --glass-blur: blur(18px) saturate(165%);
   --glass-rim: rgba(255, 255, 255, 0.92);
   --glass-shadow: inset 0 1px 0 var(--glass-rim), 0 6px 20px rgba(15, 23, 42, 0.05);
+  --lg-fill: var(--accent-ink);
   --sans: "Geist", "Proto Sans", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Liberation Sans", sans-serif;
   --mono: "Geist Mono", "Proto Mono", "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", "DejaVu Sans Mono", monospace;
   --pill: 999px;
@@ -90,7 +91,8 @@ button, select, input, textarea { font: inherit; }
 button, select, input, textarea { accent-color: var(--accent); }
 button, select { min-height: 44px; }
 button { transition: background-color .16s ease, border-color .16s ease; }
-button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 3px; }
+button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, .lg-button:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 3px; }
+.lg-button:disabled { opacity: 1; color: var(--ink2); }
 .egress-preview:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 3px; }
 textarea, input { caret-color: var(--accent); }
 ::selection { color: var(--ink); background: var(--hl); }
@@ -98,12 +100,18 @@ textarea, input { caret-color: var(--accent); }
 * { scrollbar-color: var(--soft) var(--paper); scrollbar-width: thin; }
 h1, h2, h3 { text-wrap: balance; }
 .app-shell {
+  position: relative;
   display: flex; flex-direction: column; min-height: 100vh;
+  background: #F8F9FB;
+}
+.glisse-ambient {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
   background:
-    radial-gradient(920px 420px at 8% -6%, rgba(232, 70, 15, 0.055), transparent 60%),
-    radial-gradient(760px 420px at 94% 0%, rgba(56, 114, 240, 0.05), transparent 60%),
+    radial-gradient(920px 420px at 8% -6%, rgba(232, 70, 15, 0.065), transparent 60%),
+    radial-gradient(760px 420px at 94% 0%, rgba(56, 114, 240, 0.06), transparent 60%),
     #F8F9FB;
 }
+.app-shell > :not(.glisse-ambient) { position: relative; z-index: 1; }
 @media (min-width: 1281px) {
   .app-shell { height: 100vh; overflow: hidden; }
 }
@@ -259,8 +267,8 @@ button:disabled, .primary-button:disabled, .secondary-button:disabled, .topbar-b
 .review-panel small { display: block; margin: 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
 .source-hint { margin: 0; padding: 14px; border: 1px dashed var(--line2); border-radius: var(--r-card); background: var(--glass-surface-subtle); }
 
-/* PT-10 source card: the right column, never a modal overlay. */
-.source-card { display: grid; gap: 12px; margin: 0; padding: 16px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--glass-surface-strong); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); box-shadow: var(--glass-shadow); }
+/* PT-10 source card: Glisse Glass in the right column, never a modal overlay. */
+.source-card { display: grid; gap: 12px; margin: 0; padding: 16px; border-radius: var(--r-card); }
 .source-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .source-kind { color: var(--muted); font: 600 11px/1.4 var(--font-data); letter-spacing: .04em; text-transform: uppercase; }
 .review-panel .source-close { width: auto; min-height: 0; padding: 4px 8px; color: var(--accent-ink); border-color: var(--line); background: transparent; font-size: 11px; }

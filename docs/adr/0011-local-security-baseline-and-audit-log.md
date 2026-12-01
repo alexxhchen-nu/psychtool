@@ -59,3 +59,8 @@
 - 測試以 `tests/conftest.py` 的 `build_client(app)`（loopback base_url + 預設權杖標頭）發請求。
 - Playwright e2e 新增 `web/e2e/security.e2e.ts`：斷言頁面 CSP 標頭、載入與建案全程無 CSP console 違規、無權杖的 `page.request` 得 401。
 - `send_interrupted` 貫穿前後端：`EgressStatus`、`egress-state` 的 terminal phase、UI 標籤「Send interrupted — prepare a new request」；前端永不允許對其 send。
+
+## 2026-12-01 修訂：放寬 `style-src` 以支援 Glisse Liquid Glass
+
+- `web/` 引入 `glisse`（MIT，Apple Liquid Glass React 元件庫），其執行期透過 `<style>` 與折射濾鏡內聯樣式運作。
+- 將 `Content-Security-Policy` 的 `style-src` 由 `'self'` 調整為 `'self' 'unsafe-inline'`；其餘高風險指令（`script-src 'self'`、`connect-src 'self'`、`font-src 'self'`、`object-src 'none'`、`base-uri 'none'`、`frame-ancestors 'none'`、`form-action 'self'`）維持不變。

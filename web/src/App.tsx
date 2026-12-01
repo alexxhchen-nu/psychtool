@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
+import { Button, Progress } from 'glisse'
 import { apiRequest, createCase, getEvidence, getWorkspace, jsonRequest, sectionWriteRequest, workspaceUrl } from './api'
 import { ApiError } from './api'
 import type { Claim, ClaimSuggestion, DraftSentence, EvidenceInvalidation, EvidenceItem, Material, ReportTemplate, SectionState, SectionStatus, TemplateSection, UploadResult, Workspace } from './types'
@@ -107,7 +108,8 @@ function App() {
       .sort((a, b) => a.case_id.localeCompare(b.case_id)))
     setWorkspaceId(created.case_id)
   }, [])
-  return <div className="app-shell">
+  return <div className="app-shell" data-theme="light">
+    <div className="glisse-ambient" data-glisse-backdrop="" aria-hidden="true" />
     <header className="topbar">
       <div className="brand-lockup"><span className="brand-mark">P</span><div><h1>psychtool</h1><p className="brand-description">Source-traceable writing</p></div></div>
       <div className="topbar-controls">
@@ -160,7 +162,7 @@ function CreateCasePanel({ onCreated, onError }: { onCreated: (workspace: Worksp
     <label className="inline-picker" htmlFor="new-case-id"><span>New case ID</span>
       <input id="new-case-id" className="topbar-input" value={caseId} maxLength={64} autoCapitalize="off" autoComplete="off" spellCheck={false} disabled={busy} onChange={(event) => setCaseId(event.target.value)} placeholder="e.g. demo-case-1" />
     </label>
-    <button className="secondary-button topbar-button" type="submit" disabled={busy || !caseId}>Create case</button>
+    <Button size="md" variant="glass" className="secondary-button topbar-button" type="submit" disabled={busy || !caseId}>Create case</Button>
   </form>
 }
 
@@ -286,15 +288,15 @@ function Workbench({ workspaceId, template, onBusyChange }: WorkbenchProps) {
       <div className="case-meta"><span className="case-id">{workspaceId}</span><span>{materials.length} materials</span><span>{claims.length} claims</span><span>{approved}/{template.sections.length} sections approved</span></div>
       <div className="case-actions">
         <div className="case-actions-group" role="group" aria-label="Materials">
-          <button className="ghost-button case-action-intake" disabled={busy || !ready} aria-expanded={showUpload} onClick={() => { setShowUpload(!showUpload); setShowPaste(false) }}>Upload material</button>
-          <button className="ghost-button case-action-intake" disabled={busy || !ready} aria-expanded={showPaste} onClick={() => { setShowPaste(!showPaste); setShowUpload(false) }}>Paste synthetic text</button>
+          <Button size="md" variant={showUpload ? 'filled' : 'glass'} className="ghost-button case-action-intake" disabled={busy || !ready} aria-expanded={showUpload} onClick={() => { setShowUpload(!showUpload); setShowPaste(false) }}>Upload material</Button>
+          <Button size="md" variant={showPaste ? 'filled' : 'glass'} className="ghost-button case-action-intake" disabled={busy || !ready} aria-expanded={showPaste} onClick={() => { setShowPaste(!showPaste); setShowUpload(false) }}>Paste synthetic text</Button>
         </div>
         <span className="case-actions-sep" aria-hidden="true" />
         <div className="case-actions-group" role="group" aria-label="Case review">
-          <button className="ghost-button" disabled={busy || !ready} aria-expanded={showIntake} onClick={() => setShowIntake(!showIntake)}>Review intake claims</button>
-          <button className="ghost-button" disabled={busy || !ready} aria-expanded={showEvidence} onClick={() => setShowEvidence(!showEvidence)}>Evidence</button>
-          <button className="ghost-button" disabled={busy || !ready} aria-expanded={showDimensions} onClick={() => setShowDimensions(!showDimensions)}>Dimensions</button>
-          <button className="ghost-button" disabled={busy || !ready} aria-expanded={showNames} onClick={() => setShowNames(!showNames)}>Identifying info</button>
+          <Button size="md" variant={showIntake ? 'filled' : 'glass'} className="ghost-button" disabled={busy || !ready} aria-expanded={showIntake} onClick={() => setShowIntake(!showIntake)}>Review intake claims</Button>
+          <Button size="md" variant={showEvidence ? 'filled' : 'glass'} className="ghost-button" disabled={busy || !ready} aria-expanded={showEvidence} onClick={() => setShowEvidence(!showEvidence)}>Evidence</Button>
+          <Button size="md" variant={showDimensions ? 'filled' : 'glass'} className="ghost-button" disabled={busy || !ready} aria-expanded={showDimensions} onClick={() => setShowDimensions(!showDimensions)}>Dimensions</Button>
+          <Button size="md" variant={showNames ? 'filled' : 'glass'} className="ghost-button" disabled={busy || !ready} aria-expanded={showNames} onClick={() => setShowNames(!showNames)}>Identifying info</Button>
         </div>
       </div>
     </section>
@@ -347,9 +349,7 @@ function Workbench({ workspaceId, template, onBusyChange }: WorkbenchProps) {
       source={<>
         <div className="inspector-head">
           <h3>{approved} of {template.sections.length} approved</h3>
-          <div className="approval-track" aria-hidden="true">
-            <span className="approval-fill" style={{ width: `${template.sections.length ? Math.round((approved / template.sections.length) * 100) : 0}%` }} />
-          </div>
+          <Progress aria-label="Approved sections" value={approved} max={template.sections.length || 1} />
         </div>
         <div className="inspector-body">
           {sourceCard
@@ -517,8 +517,8 @@ function SectionEditor({ workspaceId, template, section, initial, claims, source
     <h3>{section.title}</h3><p className="section-id">{section.id}</p>
     <div className="editor-toolbar">
       <div className="save-bar">
-        <button type="button" className={barPrimary === 'approve' ? 'primary-button' : 'secondary-button'} disabled={busy || isDirty || !approvable} data-testid="approve-section" title={isDirty ? 'Save first' : undefined} onClick={() => void saveSection('approved')}>Approve section</button>
-        <button type="button" className={barPrimary === 'save' ? 'primary-button' : 'secondary-button'} disabled={busy || !isDirty} aria-busy={saving} data-testid="save-section" onClick={() => void saveSection()}>{saving ? 'Saving…' : 'Save section'}</button>
+        <Button size="md" type="button" variant={barPrimary === 'approve' ? 'filled' : 'glass'} className={barPrimary === 'approve' ? 'primary-button' : 'secondary-button'} disabled={busy || isDirty || !approvable} data-testid="approve-section" title={isDirty ? 'Save first' : undefined} onClick={() => void saveSection('approved')}>Approve section</Button>
+        <Button size="md" type="button" variant={barPrimary === 'save' ? 'filled' : 'glass'} className={barPrimary === 'save' ? 'primary-button' : 'secondary-button'} disabled={busy || !isDirty} loading={saving} aria-busy={saving} data-testid="save-section" onClick={() => void saveSection()}>{saving ? 'Saving…' : 'Save section'}</Button>
         <span className={`saved-state${isDirty ? ' dirty' : ''}`} data-testid="save-state" role="status">{saveStateLabel(isDirty)}</span>
         {message && <span className="saved-flash" role="status">{message}</span>}
       </div>

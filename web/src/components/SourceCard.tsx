@@ -1,3 +1,4 @@
+import { Button, Glass } from 'glisse'
 import type { SourceCardModel, StatusTagStyle } from '../source-card'
 import { SOURCE_LOCATION_NOTE, STATUS_TAG, sourceLocationLine } from '../source-card'
 
@@ -23,10 +24,10 @@ export default function SourceCard({ card, onClose }: SourceCardProps) {
   const tag = STATUS_TAG[card.confirmation]
   const location = sourceLocationLine(card)
   return (
-    <section className="source-card" aria-label="Source details" data-testid="source-card">
+    <Glass variant="regular" className="source-card" role="region" aria-label="Source details" data-testid="source-card">
       <div className="source-card-head">
         <span className="source-kind">{card.kind === 'evidence' ? 'Evidence' : 'Claim'}</span>
-        <button type="button" className="source-close" onClick={onClose}>Close source</button>
+        <Button size="sm" type="button" className="source-close" onClick={onClose}>Close source</Button>
       </div>
       <StatusTag status={tag} />
       <p className="field-label source-quote-label">Quoted passage</p>
@@ -47,6 +48,6 @@ export default function SourceCard({ card, onClose }: SourceCardProps) {
         <div><dt>Source ID</dt><dd>{card.id}</dd></div>
       </dl>
       <p className="source-note">{SOURCE_LOCATION_NOTE}</p>
-    </section>
+    </Glass>
   )
 }
