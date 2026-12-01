@@ -653,3 +653,28 @@ R3-AC1、R10-AC2 中的匯出子句因 Q7 在 M1 不可行使；已證明隔離�
 - 全新 clone（`0ceba7d`）：pytest 890 passed；bun test 236 pass；build 通過；e2e 33 passed，截圖差異同上；抽查腳本 10 passed。
 - 後續：抽查腳本結束後還原 `PSYCHTOOL_*` 環境變數（避免污染同進程測試）；pytest 891 passed。
 - CI（`cd2abb7`）綠：push https://github.com/alexxhchen-nu/psychtool/actions/runs/45749449296 ；pull_request https://github.com/alexxhchen-nu/psychtool/actions/runs/45749454118 。
+
+---
+
+## 2026-11-30 20:05 PST — Web Workbench UI Polish (Uizze + Workbench References)
+
+執行模型：Antigravity (Claude / Gemini agentic session)。依 `oil-ui-pro` 存量改進流程與 `uizze/uizze`（`DESIGN.md`、`operate.md`、`craft.md`、`distill.md`、`polish.md`）及 Linear / Harvey / Hebbia / Notion AI / AYDesign 引文模式，完成 P0–P2 桌面 Web 介面優化，未更動後端 API、安全邊界或 HIPAA 聲明。
+
+### 變更
+
+- `web/src/App.tsx`：將 `Case`、`New case ID` / `Create case` 與 `Report template` 整合至 56px 單列 `.topbar`，移除佔據首屏高度的 `.intro` 與常駐 `.create-case` 卡片；將 `.case-actions` 分組為 Materials 與 Case review 兩組；在 `SectionEditor` 頂部建立黏滯 `.editor-toolbar`（含 `Approve section`、`Save section`、保存狀態與 `Status` / `Reviewer`）；右欄改為進度標頭 + 主要 `SourceCard` + 底部靜態圖例與說明。
+- `web/src/components/ClaimRow.tsx`：改為兩列結構（上方完整陳述文字，下方 `StatusTag` 與單行 `claim.id`），消除 52px 欄寬造成 ID 折行 5 列的版面缺陷。
+- `web/src/components/SourceCard.tsx`：以 `data-testid="source-location"` 作為單一來源位置列，避免與 `<dl>` 內 `Material` / `Version` 重複顯示。
+- `web/src/App.css`：補齊 `.case-strip` 與各抽屜水平邊距（20px）；`>= 1281px` 鎖定 `100vh` 三欄獨立捲動，1280px 折疊佈局自然捲動；1024px–1180px 壓縮頂欄寬度維持單列 56px。
+
+### 實際核驗
+
+- `uv run --all-extras pytest -q`：891 passed（1 warning）。
+- `cd web && npm run build`（`tsc -b && vite build`）：通過。
+- `cd web && bun test`：236 pass / 0 fail（16 檔）。
+- `cd web && PW_CHROMIUM_CHANNEL=chrome npx playwright test`：33 passed（全量通過；`contrast.e2e.ts` 201 measured / 0 failures / min 3.69:1；`visual.e2e.ts` 1440 0.85%、1280 1.07%、1024 1.79%，皆低於 2%）。
+- 實際瀏覽器截圖核驗：已於 1440×900 與 1280×800 實機截圖目視檢查並修正 1280px 折疊高度。
+
+### 未解決事項
+
+- 尚未寫入 `DESIGN.md`（若確認沿用此系統，可於下一輪沉澱）；展開抽屉面板（Upload / Paste / Evidence / Dimensions / EgressReviewPanel）尚未做同等精修。

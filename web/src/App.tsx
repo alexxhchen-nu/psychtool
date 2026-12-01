@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { apiRequest, createCase, getEvidence, getWorkspace, jsonRequest, sectionWriteRequest, workspaceUrl } from './api'
 import { ApiError } from './api'
@@ -64,6 +64,7 @@ function App() {
   const [workspaceId, setWorkspaceId] = useState('')
   const [health, setHealth] = useState(HEALTH_CHECKING)
   const [error, setError] = useState('')
+  const [createCaseError, setCreateCaseError] = useState('')
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(true)
   const [online, setOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine)
@@ -101,6 +102,7 @@ function App() {
   }, [])
   const template = templates.find((item) => item.template_id === templateId)
   const caseCreated = useCallback((created: Workspace) => {
+    setCreateCaseError('')
     setWorkspaces((items) => [...items.filter((item) => item.case_id !== created.case_id), created]
       .sort((a, b) => a.case_id.localeCompare(b.case_id)))
     setWorkspaceId(created.case_id)
@@ -115,57 +117,51 @@ function App() {
             {workspaces.map((item) => <option key={item.case_id} value={item.case_id}>{item.case_id}</option>)}
           </select>
         </label>
+        {!loading && !error && <CreateCasePanel onCreated={caseCreated} onError={setCreateCaseError} />}
+        <label className="inline-picker template-inline-picker"><span>Report template</span>
+          <select value={templateId} disabled={busy || loading} onChange={(event) => setTemplateId(event.target.value)}>
+            {templates.map((item) => <option key={item.template_id} value={item.template_id}>{item.title}</option>)}
+          </select>
+        </label>
         <div className="system-status" role="status">{online ? health : HEALTH_OFFLINE}</div>
       </div>
     </header>
     <div className="privacy-banner" role="note">{PRIVACY_BANNER}</div>
     <main className="workspace">
-      <section className="intro">
-        <div><h2>Your report, section by section.</h2><p>Review sources, approve the exact model request, then edit and save. Request approval and section approval are separate decisions.</p></div>
-        <label className="template-picker"><span>Report template</span>
-          <select value={templateId} disabled={busy || loading} onChange={(event) => setTemplateId(event.target.value)}>
-            {templates.map((item) => <option key={item.template_id} value={item.template_id}>{item.title}</option>)}
-          </select>
-        </label>
-      </section>
       {!online && <div className="error-banner" role="alert">{OFFLINE_MESSAGE}</div>}
       {online && error && <div className="error-banner" role="alert">{error}</div>}
-      {loading && <p role="status">Loading workspace…</p>}
-      {!loading && !error && <CreateCasePanel onCreated={caseCreated} />}
+      {createCaseError && <div className="error-banner" role="alert">{createCaseError}</div>}
+      {loading && <p className="workspace-loading" role="status">Loading workspace…</p>}
       {workspaceId && template && <Workbench key={`${workspaceId}/${template.template_id}/${template.version}`} workspaceId={workspaceId} template={template} onBusyChange={setBusy} />}
       {!loading && !error && !workspaceId && <section className="empty-workspace"><h3>Create a case to begin.</h3><p>{EMPTY_WORKSPACE_HINT}</p></section>}
     </main>
   </div>
 }
 
-function CreateCasePanel({ onCreated }: { onCreated: (workspace: Workspace) => void }) {
+function CreateCasePanel({ onCreated, onError }: { onCreated: (workspace: Workspace) => void; onError: (message: string) => void }) {
   const [caseId, setCaseId] = useState('')
-  const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const invalid = validateCaseId(caseId)
-    if (invalid) { setError(invalid); return }
-    setBusy(true); setError('')
+    if (invalid) { onError(invalid); return }
+    setBusy(true); onError('')
     try {
       const created = await createCase(caseId)
       setCaseId('')
       onCreated(created)
     } catch {
-      setError('Could not create the case. The ID may already exist or be invalid.')
+      onError('Could not create the case. The ID may already exist or be invalid.')
     } finally {
       setBusy(false)
     }
   }
-  return <section className="create-case" aria-label="Create a case">
-    <form onSubmit={submit} noValidate>
-      <label className="field-label" htmlFor="new-case-id">New case ID
-        <input id="new-case-id" className="text-input" value={caseId} maxLength={64} autoCapitalize="off" autoComplete="off" spellCheck={false} disabled={busy} onChange={(event) => setCaseId(event.target.value)} placeholder="e.g. demo-case-1" />
-      </label>
-      <button className="secondary-button" type="submit" disabled={busy || !caseId}>Create case</button>
-    </form>
-    {error && <p className="error-banner" role="alert">{error}</p>}
-  </section>
+  return <form className="create-case-inline" aria-label="Create a case" onSubmit={submit} noValidate>
+    <label className="inline-picker" htmlFor="new-case-id"><span>New case ID</span>
+      <input id="new-case-id" className="topbar-input" value={caseId} maxLength={64} autoCapitalize="off" autoComplete="off" spellCheck={false} disabled={busy} onChange={(event) => setCaseId(event.target.value)} placeholder="e.g. demo-case-1" />
+    </label>
+    <button className="secondary-button topbar-button" type="submit" disabled={busy || !caseId}>Create case</button>
+  </form>
 }
 
 interface WorkbenchProps { workspaceId: string; template: ReportTemplate; onBusyChange: (busy: boolean) => void }
@@ -289,17 +285,22 @@ function Workbench({ workspaceId, template, onBusyChange }: WorkbenchProps) {
     <section className="case-strip">
       <div className="case-meta"><span className="case-id">{workspaceId}</span><span>{materials.length} materials</span><span>{claims.length} claims</span><span>{approved}/{template.sections.length} sections approved</span></div>
       <div className="case-actions">
-        <button className="ghost-button" disabled={busy || !ready} aria-expanded={showUpload} onClick={() => { setShowUpload(!showUpload); setShowPaste(false) }}>Upload material</button>
-        <button className="ghost-button" disabled={busy || !ready} aria-expanded={showPaste} onClick={() => { setShowPaste(!showPaste); setShowUpload(false) }}>Paste synthetic text</button>
-        <button className="ghost-button" disabled={busy || !ready} aria-expanded={showIntake} onClick={() => setShowIntake(!showIntake)}>Review intake claims</button>
-        <button className="ghost-button" disabled={busy || !ready} aria-expanded={showEvidence} onClick={() => setShowEvidence(!showEvidence)}>Evidence</button>
-        <button className="ghost-button" disabled={busy || !ready} aria-expanded={showDimensions} onClick={() => setShowDimensions(!showDimensions)}>Dimensions</button>
-        <button className="ghost-button" disabled={busy || !ready} aria-expanded={showNames} onClick={() => setShowNames(!showNames)}>Identifying info</button>
+        <div className="case-actions-group" role="group" aria-label="Materials">
+          <button className="ghost-button case-action-intake" disabled={busy || !ready} aria-expanded={showUpload} onClick={() => { setShowUpload(!showUpload); setShowPaste(false) }}>Upload material</button>
+          <button className="ghost-button case-action-intake" disabled={busy || !ready} aria-expanded={showPaste} onClick={() => { setShowPaste(!showPaste); setShowUpload(false) }}>Paste synthetic text</button>
+        </div>
+        <span className="case-actions-sep" aria-hidden="true" />
+        <div className="case-actions-group" role="group" aria-label="Case review">
+          <button className="ghost-button" disabled={busy || !ready} aria-expanded={showIntake} onClick={() => setShowIntake(!showIntake)}>Review intake claims</button>
+          <button className="ghost-button" disabled={busy || !ready} aria-expanded={showEvidence} onClick={() => setShowEvidence(!showEvidence)}>Evidence</button>
+          <button className="ghost-button" disabled={busy || !ready} aria-expanded={showDimensions} onClick={() => setShowDimensions(!showDimensions)}>Dimensions</button>
+          <button className="ghost-button" disabled={busy || !ready} aria-expanded={showNames} onClick={() => setShowNames(!showNames)}>Identifying info</button>
+        </div>
       </div>
     </section>
     {error && <div className="error-banner" role="alert">{error}</div>}
     {correctionToast && <div className="correction-toast" role="status" data-testid="correction-toast">{correctionToast}</div>}
-    {!ready && !error && <p role="status">Loading case…</p>}
+    {!ready && !error && <p className="workspace-loading" role="status">Loading case…</p>}
     {ready && <div hidden={!showUpload}><fieldset className="upload-lock" disabled={busy}><MaterialUploadPanel workspaceId={workspaceId} confirmed={syntheticConfirmed} onConfirmed={() => setSyntheticConfirmed(true)} onUploaded={uploaded} onReview={reviewMaterial} onBusyChange={changeBusy} /></fieldset></div>}
     {ready && showPaste && <fieldset className="upload-lock" disabled={busy}><PasteMaterialPanel workspaceId={workspaceId} onPasted={uploaded} onReview={reviewMaterial} onBusyChange={changeBusy} /></fieldset>}
     {showIntake && <section className="names-panel intake-panel" aria-label="Intake claim review">
@@ -344,13 +345,22 @@ function Workbench({ workspaceId, template, onBusyChange }: WorkbenchProps) {
       </aside>}
       editor={<SectionEditor workspaceId={workspaceId} template={template} section={selected} initial={selectedState} claims={claims} sourceRevision={sourceRevision} busy={busy} onBusyChange={changeBusy} onOpenSourceClaim={(claim) => setSourceCard(sourceCardFromClaim(claim, materials))} onOpenEvidence={(item) => setSourceCard(sourceCardFromEvidence(item))} onSaved={(state) => setSections((items) => items.map((item) => item.section_id === state.section_id ? state : item))} />}
       source={<>
-        <h3>{approved} of {template.sections.length} approved</h3>
-        {sourceCard
-          ? <SourceCard card={sourceCard} onClose={() => setSourceCard(null)} />
-          : <p className="source-hint" data-testid="source-card-hint">Select a claim or an evidence item to see its source here. The editor stays open.</p>}
-        <p>Model requests and report sections have separate approval steps. Generated text stays unsaved until you save it.</p>
-        <div className="state-key">{STATUS_ORDER.map((status) => <div key={status}><span className={`status-tag ${status}`} aria-hidden="true">{STATUS_GLYPHS[status]}</span>{STATUS_LABELS[status]}</div>)}</div>
-        <small>Development workspace for synthetic or public materials. Reviewer names are labels, not verified identities. These controls do not establish HIPAA compliance.</small>
+        <div className="inspector-head">
+          <h3>{approved} of {template.sections.length} approved</h3>
+          <div className="approval-track" aria-hidden="true">
+            <span className="approval-fill" style={{ width: `${template.sections.length ? Math.round((approved / template.sections.length) * 100) : 0}%` }} />
+          </div>
+        </div>
+        <div className="inspector-body">
+          {sourceCard
+            ? <SourceCard card={sourceCard} onClose={() => setSourceCard(null)} />
+            : <p className="source-hint" data-testid="source-card-hint">Select a claim or an evidence item to see its source here. The editor stays open.</p>}
+        </div>
+        <div className="inspector-footer">
+          <div className="state-key">{STATUS_ORDER.map((status) => <div key={status}><span className={`status-tag ${status}`} aria-hidden="true">{STATUS_GLYPHS[status]}</span>{STATUS_LABELS[status]}</div>)}</div>
+          <p>Model requests and report sections have separate approval steps. Generated text stays unsaved until you save it.</p>
+          <small>Development workspace for synthetic or public materials. Reviewer names are labels, not verified identities. These controls do not establish HIPAA compliance.</small>
+        </div>
       </>}
     />}
   </>
@@ -505,6 +515,19 @@ function SectionEditor({ workspaceId, template, section, initial, claims, source
   return <article className="section-canvas">
     <div className="canvas-meta"><span className={`status-pill ${draft.status}`}>{STATUS_LABELS[draft.status]}</span><span>v{version} · {template.template_id}</span></div>
     <h3>{section.title}</h3><p className="section-id">{section.id}</p>
+    <div className="editor-toolbar">
+      <div className="save-bar">
+        <button type="button" className={barPrimary === 'approve' ? 'primary-button' : 'secondary-button'} disabled={busy || isDirty || !approvable} data-testid="approve-section" title={isDirty ? 'Save first' : undefined} onClick={() => void saveSection('approved')}>Approve section</button>
+        <button type="button" className={barPrimary === 'save' ? 'primary-button' : 'secondary-button'} disabled={busy || !isDirty} aria-busy={saving} data-testid="save-section" onClick={() => void saveSection()}>{saving ? 'Saving…' : 'Save section'}</button>
+        <span className={`saved-state${isDirty ? ' dirty' : ''}`} data-testid="save-state" role="status">{saveStateLabel(isDirty)}</span>
+        {message && <span className="saved-flash" role="status">{message}</span>}
+      </div>
+      <div className="editor-controls">
+        <label className="field-label inline-field"><span>Status</span><select className="select-input" disabled={busy} value={draft.status} onChange={(event) => { updateDraft((current) => setDraftStatus(current, event.target.value as SectionStatus)); markDirty(true) }}>{STATUS_ORDER.map((status) => <option key={status} value={status}>{STATUS_LABELS[status]}</option>)}</select></label>
+        {section.review_gate === 'licensed_clinician' && <label className="field-label inline-field"><span>Reviewer (required to approve)</span><input className="text-input" disabled={busy} value={draft.reviewer} onChange={(event) => { updateDraft((current) => ({ ...current, reviewer: event.target.value })); markDirty(true) }} /></label>}
+      </div>
+    </div>
+    {error && <div className="error-banner" role="alert">{error}</div>}
     {clinicianAuthored && <section className="clinician-authored-notice" role="note" data-testid="clinician-authored-notice">
       <h4>You write this section</h4>
       <p>{CLINICIAN_AUTHORED_NOTICE}</p>
@@ -537,23 +560,13 @@ function SectionEditor({ workspaceId, template, section, initial, claims, source
           }}
         />
       )}
-      <textarea id="section-text" className={draft.sentences.length > 0 ? 'editor-input sr-only' : 'editor-input'} value={draft.text} disabled={busy} onChange={(event) => changeText(event.target.value)} rows={14} placeholder={clinicianAuthored ? 'Write this section yourself. It is never generated.' : 'Write this section. Approved sections must be non-empty.'} />
+      <textarea id="section-text" className={draft.sentences.length > 0 ? 'editor-input sr-only' : 'editor-input'} value={draft.text} disabled={busy} onChange={(event) => changeText(event.target.value)} rows={12} placeholder={clinicianAuthored ? 'Write this section yourself. It is never generated.' : 'Write this section. Approved sections must be non-empty.'} />
       {clinicianAuthored && draft.text.trim() === '' && <p className="you-write-this" data-testid="you-write-this">{CLINICIAN_AUTHORED_EMPTY}</p>}
-    </div>
-    <div className="editor-controls"><label className="field-label">Status<select className="select-input" disabled={busy} value={draft.status} onChange={(event) => { updateDraft((current) => setDraftStatus(current, event.target.value as SectionStatus)); markDirty(true) }}>{STATUS_ORDER.map((status) => <option key={status} value={status}>{STATUS_LABELS[status]}</option>)}</select></label>
-      {section.review_gate === 'licensed_clinician' && <label className="field-label">Reviewer (required to approve)<input className="text-input" disabled={busy} value={draft.reviewer} onChange={(event) => { updateDraft((current) => ({ ...current, reviewer: event.target.value })); markDirty(true) }} /></label>}
     </div>
     <div className="claims-block"><p className="field-label">Source claims</p>
       {!claims.length ? <p className="muted">Upload a material and review intake claims to add sources.</p> : <ul className="claim-list">{claims.map((claim) => <ClaimRow key={claim.id} claim={claim} checked={draft.claimIds.includes(claim.id)} busy={busy} onToggle={toggleClaim} onOpenSource={onOpenSourceClaim} />)}</ul>}
     </div>
     {!clinicianAuthored && <EgressReviewPanel key={section.id} workspaceId={workspaceId} templateId={template.template_id} templateVersion={template.version} sectionId={section.id} sectionTitle={section.title} claimIds={draft.claimIds} sourceRevision={sourceRevision} onGenerated={generated} onBusyChange={onBusyChange} onPrimaryStepChange={setSendStepActive} disabled={busy} />}
-    {error && <div className="error-banner" role="alert">{error}</div>}
-    <div className="save-bar">
-      <button type="button" className={barPrimary === 'approve' ? 'primary-button' : 'secondary-button'} disabled={busy || isDirty || !approvable} data-testid="approve-section" title={isDirty ? 'Save first' : undefined} onClick={() => void saveSection('approved')}>Approve section</button>
-      <button type="button" className={barPrimary === 'save' ? 'primary-button' : 'secondary-button'} disabled={busy || !isDirty} aria-busy={saving} data-testid="save-section" onClick={() => void saveSection()}>{saving ? 'Saving…' : 'Save section'}</button>
-      <span className={`saved-state${isDirty ? ' dirty' : ''}`} data-testid="save-state" role="status">{saveStateLabel(isDirty)}</span>
-      {message && <span className="saved-flash" role="status">{message}</span>}
-    </div>
     <div className={`review-gate${section.review_gate === 'licensed_clinician' ? ' clinical' : ''}`}><div><strong>{section.review_gate === 'licensed_clinician' ? 'Licensed clinician gate' : 'Standard review gate'}</strong><p>{section.review_gate === 'licensed_clinician' ? 'Section approval requires a reviewer name and non-empty text.' : 'Section approval requires non-empty text.'}</p></div></div>
   </article>
 }

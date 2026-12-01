@@ -29,16 +29,18 @@ export default function ClaimRow({
           aria-label={`Use ${claim.id} as a source: ${claim.text}`}
           onChange={() => onToggle(claim.id)}
         />
-        <span className="claim-id">{claim.id}</span>
         <button
           type="button"
-          className="claim-text claim-source"
+          className="claim-source"
           data-testid="claim-source"
           disabled={busy}
           onClick={() => onOpenSource(claim)}
         >
-          <StatusTag status={STATUS_TAG[claimConfirmation(claim)]} />
-          <span>{claim.text}</span>
+          <span className="claim-text">{claim.text}</span>
+          <span className="claim-meta">
+            <StatusTag status={STATUS_TAG[claimConfirmation(claim)]} />
+            <span className="claim-id">{claim.id}</span>
+          </span>
         </button>
       </div>
     </li>

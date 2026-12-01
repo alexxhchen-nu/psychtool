@@ -31,11 +31,14 @@ export default function SourceCard({ card, onClose }: SourceCardProps) {
       <StatusTag status={tag} />
       <p className="field-label source-quote-label">Quoted passage</p>
       <blockquote className="source-quote">{card.quote}</blockquote>
+      {location && (
+        <p className="source-location" data-testid="source-location">{location}</p>
+      )}
       <dl className="source-meta">
-        {card.materialTitle && (
+        {!location && card.materialTitle && (
           <div><dt>Material</dt><dd>{card.materialTitle}</dd></div>
         )}
-        {card.materialVersion != null && (
+        {!location && card.materialVersion != null && (
           <div><dt>Version</dt><dd>{card.materialVersion}</dd></div>
         )}
         {card.providerRole && (
@@ -43,9 +46,6 @@ export default function SourceCard({ card, onClose }: SourceCardProps) {
         )}
         <div><dt>Source ID</dt><dd>{card.id}</dd></div>
       </dl>
-      {location && (
-        <p className="source-location" data-testid="source-location">{location}</p>
-      )}
       <p className="source-note">{SOURCE_LOCATION_NOTE}</p>
     </section>
   )
