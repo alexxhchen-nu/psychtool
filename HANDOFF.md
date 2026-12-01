@@ -1,6 +1,6 @@
 # psychtool — Session Handoff (`HANDOFF.md`)
 
-- **Updated:** 2026-12-01 08:35 PST
+- **Updated:** 2026-12-01 08:59 PST
 - **Repository / Branch:** `alexxhchen-nu/psychtool` (`main` at `e2b123d`, this handoff). The UI checks below were run on `67fde15`.
 - **Scope Completed:** Desktop Web UI polish, `DESIGN.md`, self-hosted `geist` typography, and full migration of all web controls & drawer surfaces to `0kzh/glisse` (`glisse@^1.0.1`).
 
@@ -42,7 +42,7 @@
 
 ## 3. Environment & Toolchain Gotchas
 
-- **Installing frontend dependencies in `web/`:** CI runs `bun install --frozen-lockfile` there. That command currently fails because `geist` and `glisse` are in `package.json` but missing from `web/bun.lock`. Run `bun install` in `web/` and commit the updated lockfile. Do not use `npm install --no-package-lock` for this tree. (`bun test` works normally.)
+- **Installing frontend dependencies in `web/`:** CI runs `bun install --frozen-lockfile` there. `web/bun.lock` includes `geist` (`^1.9.2`) and `glisse` (`^1.0.1`), and that frozen install completes without lockfile changes. Do not use `npm install --no-package-lock` for this tree. (`bun test` works normally.)
 - **Running Python tests:** Always use `uv run --all-extras pytest` (bare `uv run pytest` lacks `fastapi`).
 - **Running Playwright E2E:** Set `PW_CHROMIUM_CHANNEL=chrome` (uses system Chrome). Stop any running `psychtool-server` on port `8000` first, because Playwright's `webServer` binds `127.0.0.1:8000` with `reuseExistingServer: false`.
 - **Glisse + `contrast.js` notes:**

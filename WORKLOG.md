@@ -876,3 +876,26 @@ R3-AC1、R10-AC2 中的匯出子句因 Q7 在 M1 不可行使；已證明隔離�
 ### 未解決事項
 
 - `web/bun.lock` 仍未更新。交接文件現在要求下一輪更新它，本輪沒有做。
+
+---
+
+## 2026-12-01 10:59 CST — 重生成 `web/bun.lock`
+
+**執行模型**：Grok 4.7
+
+### 變更
+
+- 在 `web/` 用 bun 1.4.5 執行 `bun install`，依現有 `web/package.json` 把 `geist@^1.9.2` 與 `glisse@^1.0.1` 寫入 `web/bun.lock`。`web/package.json` 內容與更新前相同。
+- `HANDOFF.md` 第 3 節安裝說明改為：鎖檔已包含這兩項，`bun install --frozen-lockfile` 完成且鎖檔不再變動。
+- bun 依預設把 `geist` 的 peer `next@16.4.6`（及其 optional `sharp`）一併寫入鎖檔。應用程式碼未改。
+
+### 實際核驗
+
+- 更新前：`cd web && bun install --frozen-lockfile` 失敗（exit 1）。訊息：`error: lockfile had changes, but lockfile is frozen`；`note: dependencies in package.json changed since bun.lock was saved: geist was added`。
+- 更新後刪除 `web/node_modules`，再跑 `cd web && bun install --frozen-lockfile`：exit 0，`87 packages installed`，裝上 `geist@1.9.2` 與 `glisse@1.0.1`。
+- `git diff --stat`：`web/bun.lock` 增加 98 行，既有套件條目沒有刪改。
+- 本輪未重跑後端 pytest，未改三份 README，未接真實模型，未做 OCR。
+
+### 未解決事項
+
+- 無。鎖檔與 `package.json` 已一致。
