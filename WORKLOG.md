@@ -977,3 +977,22 @@ OpenAlex **4 次查詢／35 條去重**、核讀 **9**（4 評估 + 5 文書）�
 
 - 暫存檔、備份、瀏覽器匯出、伺服器 OCR，以及可複核的真實 `judge` 紀錄仍未做。
 - ZIP 正則仍會把任意 5 位數標成 `zip`。原文留在材料列，map 可還原；正則本身這輪沒有收緊。
+
+---
+
+## 2026-12-01 11:34 America/Chicago — 上記兩道門已提交並推送
+
+**執行模型**：Grok 4.7
+
+### 變更
+
+- 無新的產品行為。補記提交號與推送結果。
+
+### 實際核驗
+
+- 提交 `a66100d`（`Refuse non-local synthetic HTTP and keep a reversible ingest token map.`）。
+- `git push -u origin cursor/synthetic-http-and-token-map-dc70` 成功，遠端新建該分支。
+
+### 未解決事項
+
+- 與上一則相同。
