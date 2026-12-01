@@ -895,6 +895,7 @@ R3-AC1、R10-AC2 中的匯出子句因 Q7 在 M1 不可行使；已證明隔離�
 - 更新後刪除 `web/node_modules`，再跑 `cd web && bun install --frozen-lockfile`：exit 0，`87 packages installed`，裝上 `geist@1.9.2` 與 `glisse@1.0.1`。
 - `git diff --stat`：`web/bun.lock` 增加 98 行，既有套件條目沒有刪改。
 - 本輪未重跑後端 pytest，未改三份 README，未接真實模型，未做 OCR。
+- 提交 `848c9df` 已推送到 `origin/cursor/regenerate-web-bun-lock-1331`。
 
 ### 未解決事項
 
