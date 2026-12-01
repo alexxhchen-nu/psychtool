@@ -1,3 +1,4 @@
+import { Checkbox } from 'glisse'
 import type { Claim } from '../types'
 import { STATUS_TAG, claimConfirmation } from '../source-card'
 import { StatusTag } from './SourceCard'
@@ -22,12 +23,11 @@ export default function ClaimRow({
   return (
     <li>
       <div className="claim-row">
-        <input
-          type="checkbox"
+        <Checkbox
           disabled={busy}
           checked={checked}
           aria-label={`Use ${claim.id} as a source: ${claim.text}`}
-          onChange={() => onToggle(claim.id)}
+          onCheckedChange={() => onToggle(claim.id)}
         />
         <button
           type="button"

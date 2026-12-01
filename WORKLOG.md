@@ -787,3 +787,39 @@ R3-AC1、R10-AC2 中的匯出子句因 Q7 在 M1 不可行使；已證明隔離�
   - `contrast.e2e.ts`：修正 `.lg-button` 禁用與焦點對比度後復測 **135 measured / 0 failures**（min 3.54:1）。
   - `visual.e2e.ts`：1440 1.03%、1280 1.10%、1024 1.77%（皆 ≤ 2%）。
 - 實機截圖核驗：已於 1440×900 實機目視檢查 Glisse 渲染效果並重啟即時預覽服務。
+
+---
+
+## 2026-12-01 07:42 PST — Full `glisse` Migration Across All Web Controls & Drawers
+
+執行模型：Antigravity (agentic session)。將 `web/src/` 其餘全部操作按鈕、下拉選單、文字／日期輸入框、勾選框與抽屜／外發審核容器全面切換為 `glisse`（`0kzh/glisse`）元件，並補齊對比度、頂欄下拉箭頭間距與統一強調色細節。
+
+### 變更
+
+- `web/src/App.tsx`：
+  - 頂欄 `Case`、`Report template` 下拉改為 Glisse `<Select size="md">`，`New case ID` 改為 `<Input size="md">`。
+  - `Review intake claims` 與 `Identifying info` 抽屜外殼改為 `<Glass variant="regular" role="region">`，內部下拉、輸入框與操作鍵改為 Glisse `<Select>` / `<Input>` / `<Button>`。
+  - `SectionEditor` 黏滯工具列的 `Status` 與 `Reviewer` 改為 Glisse `<Select size="md">` 與 `<Input size="md">`。
+- `web/src/components/`：
+  - `ClaimRow.tsx`：勾選框改為 Glisse `<Checkbox>`。
+  - `SentenceDraft.tsx`：`Mark as my judgment` 切換鍵改為 Glisse `<Button size="sm" variant="glass">`。
+  - `EvidencePanel.tsx` / `EvidenceRow.tsx`：容器改為 `<Glass variant="regular">`，分類與來源角色下拉改為 `<Select size="sm">`。
+  - `MaterialUploadPanel.tsx` / `PasteMaterialPanel.tsx`：容器改為 `<Glass variant="regular">`，確認勾選框改為 `<Checkbox>`，文字／日期輸入改為 `<Input size="md">`（保留原生 `<input type="file">` 與 `<textarea>`），按鈕改為 `<Button variant="filled">`。
+  - `DimensionsPanel.tsx`：兩個面板容器改為 `<Glass variant="regular">`，操作鍵與維度下拉改為 `<Button>` / `<Select>`。
+  - `EgressReviewPanel.tsx`：外層改為 `<Glass variant="regular">`（內層 `.egress-meta` 與 `.egress-preview` 維持 100% 不透明純白），勾選框改為 `<Checkbox>`，審核者標籤改為 `<Input size="md">`，Prepare / Approve / Send 按鈕改為 `<Button>`。
+- `web/src/App.css`：
+  - 將 `--lg-fill: var(--accent-ink)` 下移至 `.app-shell`，統一所有 Glisse `filled` 控制項使用 `#C42A00`；為 `filled` 常態／hover 設定明確色值避免 `color-mix()` 影響對比度檢測。
+  - 針對 Glisse 空閒 GPU 預熱（`liftAhead` 注入的 `inert` + `aria-hidden="true"` 克隆節點），於非按壓態設為 `visibility: hidden`。
+  - 為頂欄 `.inline-picker select` 預留 `28px` 右側內距，並移除 `.names-panel` 與 `.egress-panel` 上與 `<Glass>` 重複的手寫背景。
+- `DESIGN.md`：更新設計系統文件以反映全量 Glisse 元件與 ADR 0011 CSP 規範。
+
+### 實際核驗
+
+- `cd web && npm run build`：通過（`tsc -b && vite build`）。
+- `cd web && bun test`：236 pass / 0 fail（16 檔）。
+- `uv run --all-extras pytest tests/test_security.py -q`：40 passed（1 warning）。
+- `cd web && PW_CHROMIUM_CHANNEL=chrome npx playwright test`：首輪全套 33 項測試 32 passed / 1 failed（`contrast.e2e.ts` 檢出 Glisse 空閒預熱克隆節點）；修正 `App.css` 後複測 `e2e/contrast.e2e.ts e2e/visual.e2e.ts e2e/security.e2e.ts` 全部通過：
+  - `contrast.e2e.ts`：**201 measured, 0 failures, min 3.1:1**。
+  - `security.e2e.ts`：0 CSP 錯誤。
+  - `visual.e2e.ts`：1440 1.03%、1280 1.10%、1024 1.77%（皆 ≤ 2.0%）。
+- 實機截圖目視檢查：已於 `1440×900` 核驗主工作台與展開抽屜（頂欄下拉箭頭、展開態 `#C42A00` 填色、抽屜 `<Glass>` 均正常），並已重啟即時預覽服務。

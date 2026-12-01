@@ -1,3 +1,4 @@
+import { Button } from 'glisse'
 import type { DraftSentence } from '../types'
 
 const STATE_LABEL: Record<DraftSentence['state'], string> = {
@@ -99,7 +100,9 @@ export default function SentenceDraft({
           <p className="muted" data-testid="unverified-hint">
             This sentence has no source. Delete it, rewrite it to match the materials, or mark it as your professional judgment.
           </p>
-          <button
+          <Button
+            size="sm"
+            variant="glass"
             type="button"
             className="secondary-button"
             data-testid="mark-my-judgment"
@@ -107,12 +110,14 @@ export default function SentenceDraft({
             onClick={() => onMarkJudgment(selected.sentence_id, true)}
           >
             Mark as my judgment
-          </button>
+          </Button>
         </div>
       )}
       {selected?.state === 'my_judgment' && (
         <div className="sentence-actions">
-          <button
+          <Button
+            size="sm"
+            variant="glass"
             type="button"
             className="secondary-button"
             data-testid="unmark-my-judgment"
@@ -120,7 +125,7 @@ export default function SentenceDraft({
             onClick={() => onMarkJudgment(selected.sentence_id, false)}
           >
             Unmark “my judgment”
-          </button>
+          </Button>
         </div>
       )}
     </div>

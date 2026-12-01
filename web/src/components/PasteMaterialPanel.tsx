@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
+import { Button, Checkbox, Glass, Input } from 'glisse'
 import { ApiError, pasteMaterial } from '../api'
 import type { UploadResult } from '../types'
 import { validatePaste } from '../case-form'
@@ -95,7 +96,7 @@ export default function PasteMaterialPanel({ workspaceId, onPasted, onReview, on
   }
 
   return (
-    <section className="names-panel paste-panel" aria-labelledby={`${id}-heading`}>
+    <Glass variant="regular" className="names-panel paste-panel" role="region" aria-labelledby={`${id}-heading`}>
       <div className="names-panel-copy">
         <h3 id={`${id}-heading`}>Paste synthetic text.</h3>
         <p>The text is checked for identifiers and stored as a new material version, exactly like a file upload. Pasting does not send anything to a model.</p>
@@ -104,12 +105,13 @@ export default function PasteMaterialPanel({ workspaceId, onPasted, onReview, on
       <form className="upload-fields" onSubmit={handleSubmit} noValidate aria-busy={busy}>
         <label className="field-label" htmlFor={`${id}-materialId`}>
           Anonymous material ID (required)
-          <input
+          <Input
+            size="md"
             id={`${id}-materialId`}
             name="materialId"
             className="text-input"
             value={materialId}
-            onChange={(event) => setMaterialId(event.target.value)}
+            onValueChange={setMaterialId}
             maxLength={64}
             autoCapitalize="off"
             autoComplete="off"
@@ -124,12 +126,13 @@ export default function PasteMaterialPanel({ workspaceId, onPasted, onReview, on
         </label>
         <label className="field-label" htmlFor={`${id}-title`}>
           Title (required)
-          <input
+          <Input
+            size="md"
             id={`${id}-title`}
             name="title"
             className="text-input"
             value={title}
-            onChange={(event) => setTitle(event.target.value)}
+            onValueChange={setTitle}
             required
             disabled={busy}
             aria-invalid={Boolean(fieldErrors.title)}
@@ -139,12 +142,13 @@ export default function PasteMaterialPanel({ workspaceId, onPasted, onReview, on
         </label>
         <label className="field-label" htmlFor={`${id}-provider`}>
           Provider (required)
-          <input
+          <Input
+            size="md"
             id={`${id}-provider`}
             name="provider"
             className="text-input"
             value={provider}
-            onChange={(event) => setProvider(event.target.value)}
+            onValueChange={setProvider}
             required
             disabled={busy}
             aria-invalid={Boolean(fieldErrors.provider)}
@@ -154,13 +158,14 @@ export default function PasteMaterialPanel({ workspaceId, onPasted, onReview, on
         </label>
         <label className="field-label" htmlFor={`${id}-date`}>
           Date (required)
-          <input
+          <Input
+            size="md"
             id={`${id}-date`}
             name="date"
             className="text-input"
             type="date"
             value={date}
-            onChange={(event) => setDate(event.target.value)}
+            onValueChange={setDate}
             required
             disabled={busy}
             aria-invalid={Boolean(fieldErrors.date)}
@@ -185,20 +190,19 @@ export default function PasteMaterialPanel({ workspaceId, onPasted, onReview, on
           {fieldErrors.text && <span id={`${id}-text-error`} role="alert">{fieldErrors.text}</span>}
         </label>
         <label className="confirmation-label">
-          <input
-            type="checkbox"
+          <Checkbox
             name="syntheticConfirmed"
             checked={syntheticConfirmed}
             disabled={busy}
             aria-invalid={Boolean(fieldErrors.syntheticConfirmed)}
-            onChange={(event) => setSyntheticConfirmed(event.target.checked)}
+            onCheckedChange={setSyntheticConfirmed}
           />
           <span>I confirm this text is entirely synthetic and contains no real patient information.</span>
         </label>
         {fieldErrors.syntheticConfirmed && <p role="alert">{fieldErrors.syntheticConfirmed}</p>}
-        <button className="primary-button" type="submit" disabled={busy || !workspaceId}>
+        <Button size="md" variant="filled" className="primary-button" type="submit" loading={busy} disabled={busy || !workspaceId}>
           {busy ? 'Saving…' : 'Save pasted material'}
-        </button>
+        </Button>
       </form>
       {error && <p className="error-banner" role="alert">{error}</p>}
       {heldBack && (
@@ -217,16 +221,18 @@ export default function PasteMaterialPanel({ workspaceId, onPasted, onReview, on
             </dl>
             <p>Manual review is required. Automatic checks may miss identifying information; review the source material and intake claims before any model request.</p>
           </div>
-          <button
+          <Button
+            size="md"
+            variant="filled"
             className="primary-button"
             type="button"
             disabled={busy}
             onClick={() => {
               if (!busyRef.current && lifecycle.current !== null) onReview(result.materialId)
             }}
-          >Review intake claims</button>
+          >Review intake claims</Button>
         </div>
       )}
-    </section>
+    </Glass>
   )
 }

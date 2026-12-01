@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
+import { Button, Checkbox, Glass, Input } from 'glisse'
 import { confirmSynthetic, uploadMaterial } from '../api'
 import type { UploadResult } from '../types'
 import { heldBackNotice, summarizeUpload, UPLOAD_ACCEPT, uploadErrorMessage, validateMaterialUpload } from '../upload'
@@ -112,7 +113,7 @@ export default function MaterialUploadPanel({ workspaceId, confirmed, onConfirme
   }
 
   return (
-    <section className="names-panel upload-panel" aria-labelledby={`${id}-heading`}>
+    <Glass variant="regular" className="names-panel upload-panel" role="region" aria-labelledby={`${id}-heading`}>
       <div className="names-panel-copy">
         <h3 id={`${id}-heading`}>Upload source material.</h3>
         <p>The file reaches the psychtool Web server for parsing and identifier checks. Uploading does not send it to a model.</p>
@@ -123,20 +124,22 @@ export default function MaterialUploadPanel({ workspaceId, confirmed, onConfirme
           <h4 id={`${id}-confirm-heading`}>Confirm before the first upload</h4>
           <p>{SYNTHETIC_NOTICE}</p>
           <label className="claim-row">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={noticeChecked}
               disabled={confirming}
-              onChange={(event) => setNoticeChecked(event.target.checked)}
+              onCheckedChange={setNoticeChecked}
             />
             <span>I confirm this case uses only synthetic or separately approved materials.</span>
           </label>
-          <button
+          <Button
+            size="md"
+            variant="filled"
             className="primary-button"
             type="button"
+            loading={confirming}
             disabled={!noticeChecked || confirming || !workspaceId}
             onClick={handleConfirm}
-          >{confirming ? 'Confirming…' : 'Confirm and enable upload'}</button>
+          >{confirming ? 'Confirming…' : 'Confirm and enable upload'}</Button>
           {confirmError && <p className="error-banner" role="alert">{confirmError}</p>}
         </div>
       )}
@@ -160,12 +163,13 @@ export default function MaterialUploadPanel({ workspaceId, confirmed, onConfirme
         </label>
         <label className="field-label" htmlFor={`${id}-materialId`}>
           Anonymous material ID (required)
-          <input
+          <Input
+            size="md"
             id={`${id}-materialId`}
             name="materialId"
             className="text-input"
             value={materialId}
-            onChange={(event) => setMaterialId(event.target.value)}
+            onValueChange={setMaterialId}
             maxLength={64}
             autoCapitalize="off"
             autoComplete="off"
@@ -180,12 +184,13 @@ export default function MaterialUploadPanel({ workspaceId, confirmed, onConfirme
         </label>
         <label className="field-label" htmlFor={`${id}-title`}>
           Title (required)
-          <input
+          <Input
+            size="md"
             id={`${id}-title`}
             name="title"
             className="text-input"
             value={title}
-            onChange={(event) => setTitle(event.target.value)}
+            onValueChange={setTitle}
             required
             disabled={busy || !confirmed}
             aria-invalid={Boolean(fieldErrors.title)}
@@ -195,12 +200,13 @@ export default function MaterialUploadPanel({ workspaceId, confirmed, onConfirme
         </label>
         <label className="field-label" htmlFor={`${id}-provider`}>
           Provider (required)
-          <input
+          <Input
+            size="md"
             id={`${id}-provider`}
             name="provider"
             className="text-input"
             value={provider}
-            onChange={(event) => setProvider(event.target.value)}
+            onValueChange={setProvider}
             required
             disabled={busy || !confirmed}
             aria-invalid={Boolean(fieldErrors.provider)}
@@ -210,13 +216,14 @@ export default function MaterialUploadPanel({ workspaceId, confirmed, onConfirme
         </label>
         <label className="field-label" htmlFor={`${id}-date`}>
           Date (required)
-          <input
+          <Input
+            size="md"
             id={`${id}-date`}
             name="date"
             className="text-input"
             type="date"
             value={date}
-            onChange={(event) => setDate(event.target.value)}
+            onValueChange={setDate}
             required
             disabled={busy || !confirmed}
             aria-invalid={Boolean(fieldErrors.date)}
@@ -224,9 +231,9 @@ export default function MaterialUploadPanel({ workspaceId, confirmed, onConfirme
           />
           {fieldErrors.date && <span id={`${id}-date-error`} role="alert">{fieldErrors.date}</span>}
         </label>
-        <button className="primary-button" type="submit" disabled={busy || !workspaceId || !confirmed}>
+        <Button size="md" variant="filled" className="primary-button" type="submit" loading={busy} disabled={busy || !workspaceId || !confirmed}>
           {busy ? 'Uploading…' : 'Upload material'}
-        </button>
+        </Button>
       </form>
       {error && <p className="error-banner" role="alert">{error}</p>}
       {heldBack && (
@@ -245,16 +252,18 @@ export default function MaterialUploadPanel({ workspaceId, confirmed, onConfirme
             </dl>
             <p>Manual review is required. Automatic checks may miss identifying information; review the source material and intake claims before any model request.</p>
           </div>
-          <button
+          <Button
+            size="md"
+            variant="filled"
             className="primary-button"
             type="button"
             disabled={busy}
             onClick={() => {
               if (!busyRef.current && lifecycle.current !== null) onReview(result.materialId)
             }}
-          >Review intake claims</button>
+          >Review intake claims</Button>
         </div>
       )}
-    </section>
+    </Glass>
   )
 }

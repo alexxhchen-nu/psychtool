@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Button, Progress } from 'glisse'
+import { Button, Glass, Input, Progress, Select } from 'glisse'
 import { apiRequest, createCase, getEvidence, getWorkspace, jsonRequest, sectionWriteRequest, workspaceUrl } from './api'
 import { ApiError } from './api'
 import type { Claim, ClaimSuggestion, DraftSentence, EvidenceInvalidation, EvidenceItem, Material, ReportTemplate, SectionState, SectionStatus, TemplateSection, UploadResult, Workspace } from './types'
@@ -114,16 +114,23 @@ function App() {
       <div className="brand-lockup"><span className="brand-mark">P</span><div><h1>psychtool</h1><p className="brand-description">Source-traceable writing</p></div></div>
       <div className="topbar-controls">
         <label className="inline-picker"><span>Case</span>
-          <select value={workspaceId} disabled={busy || loading} onChange={(event) => setWorkspaceId(event.target.value)}>
-            {!workspaces.length && <option value="">No workspaces</option>}
-            {workspaces.map((item) => <option key={item.case_id} value={item.case_id}>{item.case_id}</option>)}
-          </select>
+          <Select
+            size="md"
+            value={workspaceId}
+            disabled={busy || loading}
+            items={workspaces.length ? workspaces.map((item) => ({ value: item.case_id, label: item.case_id })) : [{ value: '', label: 'No workspaces' }]}
+            onValueChange={setWorkspaceId}
+          />
         </label>
         {!loading && !error && <CreateCasePanel onCreated={caseCreated} onError={setCreateCaseError} />}
         <label className="inline-picker template-inline-picker"><span>Report template</span>
-          <select value={templateId} disabled={busy || loading} onChange={(event) => setTemplateId(event.target.value)}>
-            {templates.map((item) => <option key={item.template_id} value={item.template_id}>{item.title}</option>)}
-          </select>
+          <Select
+            size="md"
+            value={templateId}
+            disabled={busy || loading}
+            items={templates.map((item) => ({ value: item.template_id, label: item.title }))}
+            onValueChange={setTemplateId}
+          />
         </label>
         <div className="system-status" role="status">{online ? health : HEALTH_OFFLINE}</div>
       </div>
@@ -160,7 +167,7 @@ function CreateCasePanel({ onCreated, onError }: { onCreated: (workspace: Worksp
   }
   return <form className="create-case-inline" aria-label="Create a case" onSubmit={submit} noValidate>
     <label className="inline-picker" htmlFor="new-case-id"><span>New case ID</span>
-      <input id="new-case-id" className="topbar-input" value={caseId} maxLength={64} autoCapitalize="off" autoComplete="off" spellCheck={false} disabled={busy} onChange={(event) => setCaseId(event.target.value)} placeholder="e.g. demo-case-1" />
+      <Input id="new-case-id" size="md" className="topbar-input" value={caseId} maxLength={64} autoCapitalize="off" autoComplete="off" spellCheck={false} disabled={busy} onValueChange={setCaseId} placeholder="e.g. demo-case-1" />
     </label>
     <Button size="md" variant="glass" className="secondary-button topbar-button" type="submit" disabled={busy || !caseId}>Create case</Button>
   </form>
@@ -305,17 +312,34 @@ function Workbench({ workspaceId, template, onBusyChange }: WorkbenchProps) {
     {!ready && !error && <p className="workspace-loading" role="status">Loading case…</p>}
     {ready && <div hidden={!showUpload}><fieldset className="upload-lock" disabled={busy}><MaterialUploadPanel workspaceId={workspaceId} confirmed={syntheticConfirmed} onConfirmed={() => setSyntheticConfirmed(true)} onUploaded={uploaded} onReview={reviewMaterial} onBusyChange={changeBusy} /></fieldset></div>}
     {ready && showPaste && <fieldset className="upload-lock" disabled={busy}><PasteMaterialPanel workspaceId={workspaceId} onPasted={uploaded} onReview={reviewMaterial} onBusyChange={changeBusy} /></fieldset>}
-    {showIntake && <section className="names-panel intake-panel" aria-label="Intake claim review">
+    {showIntake && <Glass variant="regular" className="names-panel intake-panel" role="region" aria-label="Intake claim review">
       <div className="names-panel-copy"><h3>Review each source passage.</h3><p>Assign topic, category and attribution before accepting. These are passage candidates, not diagnostic conclusions.</p></div>
       <div>
-        <label className="field-label">Material<select className="select-input" disabled={busy} value={materialId} onChange={(event) => { setMaterialId(event.target.value); setSuggestions([]); setSuggestionsLoaded(false) }}>
-          {!materials.length && <option value="">Upload a material first</option>}
-          {materials.map((item) => <option key={item.id} value={item.id}>{item.title} · v{item.version}</option>)}
-        </select></label>
-        <label className="field-label">Source role<select className="select-input" disabled={busy} value={providerRole} onChange={(event) => { setProviderRole(event.target.value as ClaimSuggestion['provider_role']); setSuggestions([]); setSuggestionsLoaded(false) }}>
-          <option value="self_report">Self report</option><option value="other_report">Other report</option><option value="clinician_interpretation">Clinician interpretation</option>
-        </select></label>
-        <button className="primary-button" disabled={busy || !materialId} aria-busy={busy} onClick={loadSuggestions}>Create candidates</button>
+        <label className="field-label">Material
+          <Select
+            size="md"
+            className="select-input"
+            disabled={busy}
+            value={materialId}
+            items={materials.length ? materials.map((item) => ({ value: item.id, label: `${item.title} · v${item.version}` })) : [{ value: '', label: 'Upload a material first' }]}
+            onValueChange={(value) => { setMaterialId(value); setSuggestions([]); setSuggestionsLoaded(false) }}
+          />
+        </label>
+        <label className="field-label">Source role
+          <Select
+            size="md"
+            className="select-input"
+            disabled={busy}
+            value={providerRole}
+            items={[
+              { value: 'self_report', label: 'Self report' },
+              { value: 'other_report', label: 'Other report' },
+              { value: 'clinician_interpretation', label: 'Clinician interpretation' },
+            ]}
+            onValueChange={(value) => { setProviderRole(value as ClaimSuggestion['provider_role']); setSuggestions([]); setSuggestionsLoaded(false) }}
+          />
+        </label>
+        <Button size="md" variant="filled" className="primary-button" type="button" disabled={busy || !materialId} loading={busy} aria-busy={busy} onClick={loadSuggestions}>Create candidates</Button>
       </div>
       <div className="intake-suggestions">
         {suggestionsLoaded && !suggestions.length && <p role="status">No remaining candidates. Accepted claims are available in the section editor.</p>}
@@ -323,17 +347,17 @@ function Workbench({ workspaceId, template, onBusyChange }: WorkbenchProps) {
           <p className="field-label">{item.source_document_id} v{item.source_version} / {item.source_passage_id}</p><p>{item.source_text}</p>
           <p className="field-label" data-testid="cited-evidence-ids">{citedEvidenceLine(item.evidence_ids)}</p>
           <label className="field-label">Claim text<textarea className="editor-input" value={item.text} disabled={busy} onChange={(event) => updateSuggestion(index, { text: event.target.value })} /></label>
-          <div className="editor-controls"><label className="field-label">Topic<input className="text-input" disabled={busy} value={item.topic} onChange={(event) => updateSuggestion(index, { topic: event.target.value })} /></label>
-            <label className="field-label">Category<input className="text-input" disabled={busy} value={item.category} onChange={(event) => updateSuggestion(index, { category: event.target.value })} /></label></div>
-          <button className="primary-button" disabled={busy || !item.text.trim() || !item.topic.trim() || !item.category.trim()} onClick={() => acceptSuggestion(item)}>Accept claim</button>
+          <div className="editor-controls"><label className="field-label">Topic<Input size="md" className="text-input" disabled={busy} value={item.topic} onValueChange={(value) => updateSuggestion(index, { topic: value })} /></label>
+            <label className="field-label">Category<Input size="md" className="text-input" disabled={busy} value={item.category} onValueChange={(value) => updateSuggestion(index, { category: value })} /></label></div>
+          <Button size="md" variant="filled" className="primary-button" type="button" disabled={busy || !item.text.trim() || !item.topic.trim() || !item.category.trim()} onClick={() => acceptSuggestion(item)}>Accept claim</Button>
         </div>)}
       </div>
-    </section>}
-    {showNames && <section className="names-panel">
+    </Glass>}
+    {showNames && <Glass variant="regular" className="names-panel" role="region" aria-label="Identifying names">
       <div className="names-panel-copy"><h3>Names used for identifier detection.</h3><p>Entries are saved to the psychtool server. Add one name per line before uploading materials or preparing requests. Automatic detection can miss identifiers; inspect every request preview.</p></div>
       <label className="field-label">Identifying names ({names.length} saved)<textarea className="names-input" rows={5} value={namesText} disabled={busy} onChange={(event) => setNamesText(event.target.value)} /></label>
-      <button className="primary-button" disabled={busy} onClick={saveNames}>Save names</button>
-    </section>}
+      <Button size="md" variant="filled" className="primary-button" type="button" disabled={busy} onClick={saveNames}>Save names</Button>
+    </Glass>}
     {ready && showEvidence && <EvidencePanel key={workspaceId} workspaceId={workspaceId} materials={materials} busy={busy} onCorrection={correctionApplied} onOpenSource={(item) => setSourceCard(sourceCardFromEvidence(item))} />}
     {ready && showDimensions && <DimensionsPanel key={workspaceId} workspaceId={workspaceId} materials={materials} busy={busy} syntheticConfirmed={syntheticConfirmed} onCorrection={correctionApplied} />}
     {ready && selected && selectedState && <ReportColumns
@@ -523,8 +547,8 @@ function SectionEditor({ workspaceId, template, section, initial, claims, source
         {message && <span className="saved-flash" role="status">{message}</span>}
       </div>
       <div className="editor-controls">
-        <label className="field-label inline-field"><span>Status</span><select className="select-input" disabled={busy} value={draft.status} onChange={(event) => { updateDraft((current) => setDraftStatus(current, event.target.value as SectionStatus)); markDirty(true) }}>{STATUS_ORDER.map((status) => <option key={status} value={status}>{STATUS_LABELS[status]}</option>)}</select></label>
-        {section.review_gate === 'licensed_clinician' && <label className="field-label inline-field"><span>Reviewer (required to approve)</span><input className="text-input" disabled={busy} value={draft.reviewer} onChange={(event) => { updateDraft((current) => ({ ...current, reviewer: event.target.value })); markDirty(true) }} /></label>}
+        <label className="field-label inline-field"><span>Status</span><Select size="md" className="select-input" disabled={busy} value={draft.status} items={STATUS_ORDER.map((status) => ({ value: status, label: STATUS_LABELS[status] }))} onValueChange={(value) => { updateDraft((current) => setDraftStatus(current, value as SectionStatus)); markDirty(true) }} /></label>
+        {section.review_gate === 'licensed_clinician' && <label className="field-label inline-field"><span>Reviewer (required to approve)</span><Input size="md" className="text-input" disabled={busy} value={draft.reviewer} onValueChange={(value) => { updateDraft((current) => ({ ...current, reviewer: value })); markDirty(true) }} /></label>}
       </div>
     </div>
     {error && <div className="error-banner" role="alert">{error}</div>}

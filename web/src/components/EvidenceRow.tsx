@@ -1,3 +1,4 @@
+import { Select } from 'glisse'
 import {
   CATEGORY_OPTIONS,
   ROLE_OPTIONS,
@@ -86,29 +87,25 @@ export default function EvidenceRow({
       <div className="evidence-choice-controls">
         <label className="evidence-choice">
           Change category
-          <select
+          <Select
+            size="sm"
             aria-label="Change category"
             value={item.category}
             disabled={busy || saving}
-            onChange={(event) => onChoose(item, { category: event.target.value as EvidenceItem['category'] })}
-          >
-            {CATEGORY_OPTIONS.map((option) => (
-              <option key={option.key} value={option.key}>{option.label}</option>
-            ))}
-          </select>
+            items={CATEGORY_OPTIONS.map((option) => ({ value: option.key, label: option.label }))}
+            onValueChange={(value) => onChoose(item, { category: value as EvidenceItem['category'] })}
+          />
         </label>
         <label className="evidence-choice">
           Change source role
-          <select
+          <Select
+            size="sm"
             aria-label="Change source role"
             value={item.role}
             disabled={busy || saving}
-            onChange={(event) => onChoose(item, { role: event.target.value as EvidenceItem['role'] })}
-          >
-            {ROLE_OPTIONS.map((option) => (
-              <option key={option.key} value={option.key}>{option.label}</option>
-            ))}
-          </select>
+            items={ROLE_OPTIONS.map((option) => ({ value: option.key, label: option.label }))}
+            onValueChange={(value) => onChoose(item, { role: value as EvidenceItem['role'] })}
+          />
         </label>
       </div>
     </li>

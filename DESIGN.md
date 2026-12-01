@@ -12,7 +12,7 @@ Product boundaries, clinical truthfulness rules, and non-goals remain governed b
 - **One primary action at a time:** Only one enabled `.primary-button` may be active in the editor/egress flow at any moment (e.g., `Approve request` → `Send once` → `Save section` → `Approve section`, enforced by `web/e2e/section-edit.e2e.ts`).
 - **Source-first, never modal:** Clicking a claim, citation, or evidence item populates the parallel right-hand `SourceCard` while keeping the middle editor mounted and editable (`web/e2e/workspace.e2e.ts`).
 - **Never color alone:** Every status indicator pairs color with a shape and/or glyph (`○` Empty, `!` Draft, `?` Needs review, `✓` Approved) plus explicit text labels.
-- **No decorative noise:** No gradients, glassmorphism, floating chrome, fake metrics, or marketing banners inside the workspace.
+- **No decorative noise:** Keep clinical prose, inline citations, and exact egress previews on opaque `#FFFFFF` paper; reserve Glisse Liquid Glass surfaces for navigation chrome, interactive controls, drawers, and the right-hand `SourceCard` (degrading cleanly under `prefers-reduced-transparency: reduce`).
 
 ---
 
@@ -22,17 +22,17 @@ All UI surfaces must reference CSS custom properties from `:root` rather than ra
 
 | Token | Hex | Role |
 | --- | --- | --- |
-| `--paper` | `#FFFFFF` | Primary surface, topbar, rails |
-| `--paper2` | `#FAFAFA` | Subtle secondary surface (`.case-strip`, `.egress-panel`, card footers) |
+| `--paper` | `#FFFFFF` | Primary surface, clinical writing canvas |
+| `--paper2` | `#FAFAFA` | Subtle secondary surface (card footers, location pills) |
 | `--paper3` | `#F2F2F2` | Hover tint, quoted passage fill, progress track |
-| `--card` | `#FFFFFF` | Raised/bordered content card (`.source-card`, `.egress-meta`, `.egress-preview`) |
+| `--card` | `#FFFFFF` | Opaque content card (`.egress-meta`, `.egress-preview`, `.evidence-list > li`) |
 | `--ink` | `#1D1D1D` | Primary text, privacy banner background |
 | `--ink2` / `--muted` | `#666666` | Secondary text, labels, metadata |
 | `--line` | `#E5E5E5` | Structural dividers and card borders |
 | `--line2` | `#D9D9D9` | Stronger dividers, preview box borders |
 | `--ctl` | `#858585` | Interactive control borders (≥3:1 non-text contrast on white) |
 | `--accent` | `#E8460F` | Active rail indicator, quote border, intake control accent |
-| `--accent-ink` | `#C42A00` | AA-deepened primary CTA fill and accent text on white |
+| `--accent-ink` | `#C42A00` | AA-deepened primary CTA fill (`--lg-fill` on `.app-shell`) and accent text on white |
 | `--accent-ink-h` | `#A32300` | Primary CTA hover |
 | `--accent-bg` / `--accent-soft` | `#FFF8F5` | Selected/hovered row and active toggle surface |
 | `--ok` / `--ok-bd` / `--ok-bg` | `#00753D` / `#008847` / `#F1FAF3` | Approved / Verified / Saved feedback |
@@ -40,9 +40,9 @@ All UI surfaces must reference CSS custom properties from `:root` rather than ra
 | `--un` / `--un-bd` / `--un-bg` | `#9B3B36` / `#D33D3D` / `#FFF3F1` | Empty / Unverified / Error banners |
 | `--hl` | `#FFDACD` | Text selection and source passage highlight `<mark>` |
 | `--glass-surface` | `rgba(255, 255, 255, 0.78)` | Frosted chrome surface (`.topbar`, `.section-rail`, `.review-panel`) |
-| `--glass-surface-strong` | `rgba(255, 255, 255, 0.88)` | Frosted elevated controls & cards (`.editor-toolbar`, `.source-card`, `.names-panel`) |
+| `--glass-surface-strong` | `rgba(255, 255, 255, 0.88)` | Frosted elevated chrome (`.editor-toolbar`, control fill) |
 | `--glass-surface-subtle` | `rgba(250, 250, 252, 0.74)` | Secondary frosted strip (`.case-strip`, `.source-hint`) |
-| `--glass-blur` | `blur(18px) saturate(165%)` | Pure-CSS backdrop blur (disabled under `prefers-reduced-transparency: reduce`) |
+| `--glass-blur` | `blur(18px) saturate(165%)` | Backdrop blur (disabled under `prefers-reduced-transparency: reduce`) |
 | `--glass-rim` | `rgba(255, 255, 255, 0.92)` | Specular top inset rim highlight |
 
 ### Contrast Floor (Enforced by `web/e2e/contrast.e2e.ts`)
@@ -53,13 +53,14 @@ All UI surfaces must reference CSS custom properties from `:root` rather than ra
 
 ---
 
-## 3. Typography & CSP
+## 3. Typography, Glisse & CSP
 
-Strict `'self'` Content-Security-Policy (`style-src 'self'; font-src 'self'`, ADR 0011): **never** load remote fonts or inject runtime inline styles. All fonts are bundled locally into `dist/assets/` via Vite (SIL OFL 1.1):
+Content-Security-Policy (ADR 0011): `script-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; style-src 'self' 'unsafe-inline'` (inline styles permitted solely for `glisse` runtime optical refraction and style sheets; **never** load remote fonts or scripts). All fonts are bundled locally into `dist/assets/` via Vite (SIL OFL 1.1):
 
 - **Sans (`--sans`):** `"Geist"` (variable `.woff2` from npm `geist`, fallback `"Proto Sans"`). Body default `15px / 1.6`; editor prose `15px / 1.75`; UI labels `12px–13px`.
 - **Mono (`--mono`):** `"Geist Mono"` (variable `.woff2` from npm `geist`, fallback `"Proto Mono"`). Used for case IDs, source IDs, version tags, hashes, and `.egress-preview`.
 - **Tabular numerals:** Apply `font-variant-numeric: tabular-nums` to counts and progress readouts (`.case-meta`).
+- **Component library (`glisse`):** Action buttons (`Button`), dropdowns (`Select`), text/date fields (`Input`), checkboxes (`Checkbox`), approval progress (`Progress`), and drawer / `SourceCard` / egress containers (`Glass variant="regular"`) use `glisse` (`0kzh/glisse`, MIT) with `--lg-fill: var(--accent-ink)` scoped to `.app-shell`. Native `<textarea>`, `<input type="file">`, and semantic row/citation links remain native HTML.
 
 ---
 

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { Button, Checkbox, Glass, Input } from 'glisse'
 import { ApiError, approveEgress, getEgress, prepareEgress, sendEgress } from '../api'
 import { egressPrimaryStepActive } from '../section-editor'
 import {
@@ -312,7 +313,7 @@ export default function EgressReviewPanel({
   }, [])
 
   return (
-    <section className="egress-panel" aria-labelledby={`${id}-title`} aria-busy={busy} data-testid="egress-panel" data-primary-step={primaryStepActive ? 'true' : 'false'}>
+    <Glass variant="regular" className="egress-panel" role="region" aria-labelledby={`${id}-title`} aria-busy={busy} data-testid="egress-panel" data-primary-step={primaryStepActive ? 'true' : 'false'}>
       <h3 id={`${id}-title`}>Model request for {sectionTitle}</h3>
       <p aria-live="polite"><strong>{phaseLabels[state.phase]}</strong></p>
       <p>Prepare freezes the exact model input. Review it, approve it, then send once. Generated text is not saved automatically.</p>
@@ -325,15 +326,15 @@ export default function EgressReviewPanel({
       <p>{claimIds.length} selected {claimIds.length === 1 ? 'claim' : 'claims'} for a new request.</p>
       {state.phase === 'uncertain_failure' && (
         <label className="confirmation-label">
-          <input type="checkbox" checked={acknowledgeUncertain} disabled={locked}
-            onChange={(event) => setAcknowledgeUncertain(event.target.checked)} />
+          <Checkbox checked={acknowledgeUncertain} disabled={locked}
+            onCheckedChange={setAcknowledgeUncertain} />
           <span>I understand the earlier request may have reached the model and intentionally want a new request.</span>
         </label>
       )}
-      <button type="button" className="secondary-button" disabled={locked || !canPrepare(state, acknowledgeUncertain)}
+      <Button size="md" variant="glass" type="button" className="secondary-button" loading={state.phase === 'preparing'} disabled={locked || !canPrepare(state, acknowledgeUncertain)}
         aria-busy={state.phase === 'preparing'} onClick={() => void prepare()}>
         {state.phase === 'preparing' ? 'Preparing...' : request || terminal || state.phase === 'invalidated' ? 'Prepare new request' : 'Prepare request'}
-      </button>
+      </Button>
 
       {request && <>
         <dl className="egress-meta">
@@ -361,8 +362,8 @@ export default function EgressReviewPanel({
         {(state.phase === 'prepared' || state.phase === 'approving') && <>
           {request.data_tier === 'real' ? <>
             <label className="field-label" htmlFor={`${id}-reviewer`}>Reviewer label</label>
-            <input className="text-input" id={`${id}-reviewer`} type="text" value={reviewer} disabled={locked}
-              aria-describedby={`${id}-reviewer-note`} onChange={(event) => setReviewer(event.target.value)} />
+            <Input size="md" className="text-input" id={`${id}-reviewer`} type="text" value={reviewer} disabled={locked}
+              aria-describedby={`${id}-reviewer-note`} onValueChange={setReviewer} />
             <p id={`${id}-reviewer-note`}>A self-declared label, not a verified identity or electronic signature.</p>
           </> : <>
             <label className="field-label" htmlFor={`${id}-reason`}>Synthetic approval reason</label>
@@ -370,25 +371,25 @@ export default function EgressReviewPanel({
               onChange={(event) => setSyntheticReason(event.target.value)} />
           </>}
           <label className="confirmation-label">
-            <input type="checkbox" checked={confirmed} disabled={locked}
-              onChange={(event) => setConfirmed(event.target.checked)} />
+            <Checkbox checked={confirmed} disabled={locked}
+              onCheckedChange={setConfirmed} />
             <span>{request.data_tier === 'real'
               ? 'I reviewed the complete exact input, sources and destination, and approve this request.'
               : 'I confirm this request uses synthetic data, reviewed the complete input and destination, and explicitly approve it for the reason above.'}</span>
           </label>
-          <button type="button" className="primary-button" disabled={locked || !approvalReady}
+          <Button size="md" variant="filled" type="button" className="primary-button" loading={state.phase === 'approving'} disabled={locked || !approvalReady}
             aria-busy={state.phase === 'approving'} onClick={() => void approve()}>
             {state.phase === 'approving' ? 'Approving...' : 'Approve request'}
-          </button>
+          </Button>
           <p>Approval alone does not send anything.</p>
         </>}
         {(state.phase === 'approved' || state.phase === 'sending') && (
-          <button type="button" className="primary-button" disabled={locked}
+          <Button size="md" variant="filled" type="button" className="primary-button" loading={state.phase === 'sending'} disabled={locked}
             aria-busy={state.phase === 'sending'} onClick={() => void send()}>
             {state.phase === 'sending' ? 'Sending once...' : 'Send once'}
-          </button>
+          </Button>
         )}
       </>}
-    </section>
+    </Glass>
   )
 }

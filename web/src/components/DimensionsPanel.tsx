@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Button, Glass, Select } from 'glisse'
 import { getDimensions, setEvidenceDimension, uploadMaterialWithKind } from '../api'
 import {
   buildGroups,
@@ -122,7 +123,7 @@ export default function DimensionsPanel({ workspaceId, materials, busy, syntheti
 
   if (view && !view.has_list) {
     return (
-      <section className="names-panel dimensions-panel" aria-label="Dimension mapping">
+      <Glass variant="regular" className="names-panel dimensions-panel" role="region" aria-label="Dimension mapping">
         <div className="names-panel-copy">
           <h3>Dimension mapping</h3>
           <p>{SUB_WITHOUT_LIST}</p>
@@ -139,7 +140,7 @@ export default function DimensionsPanel({ workspaceId, materials, busy, syntheti
         <UploadListButton workspaceId={workspaceId} disabled={busy || !syntheticConfirmed} onUploaded={() => {
           void getDimensions(workspaceId).then(setView)
         }} />
-      </section>
+      </Glass>
     )
   }
 
@@ -148,7 +149,7 @@ export default function DimensionsPanel({ workspaceId, materials, busy, syntheti
     : { groups: [], rest: [] }
 
   return (
-    <section className="names-panel dimensions-panel" aria-label="Dimension mapping">
+    <Glass variant="regular" className="names-panel dimensions-panel" role="region" aria-label="Dimension mapping">
       <div className="names-panel-copy">
         <h3>Dimension mapping</h3>
         {view?.list && <p>{SUB_WITH_LIST.replace('{title}', view.list.title)}</p>}
@@ -169,13 +170,15 @@ export default function DimensionsPanel({ workspaceId, materials, busy, syntheti
               <div className="dimension-group-header">
                 <strong>{group.dimension.name}</strong>
                 <span>{group.items.length}</span>
-                <button
+                <Button
+                  size="sm"
+                  variant="glass"
                   type="button"
                   className="ghost-button"
                   onClick={() => setListHighlight({ dimensionId: group.dimension.id })}
                 >
                   {dimensionSourceLabel(group.dimension.paragraph)}
-                </button>
+                </Button>
               </div>
               {group.items.length === 0 && (
                 <p className="muted">{EMPTY_GROUP_TEXT}</p>
@@ -256,7 +259,7 @@ export default function DimensionsPanel({ workspaceId, materials, busy, syntheti
           )}
         </>
       )}
-    </section>
+    </Glass>
   )
 }
 
@@ -296,44 +299,47 @@ function DimensionRow({
       </button>
       <div className="evidence-choice-controls">
         {canConfirm(item) && (
-          <button
+          <Button
+            size="sm"
+            variant="glass"
             type="button"
             className="secondary-button"
             disabled={busy}
             onClick={() => onChoose({ action: 'confirm' })}
           >
             Confirm mapping
-          </button>
+          </Button>
         )}
         <label className="evidence-choice">
           Change dimension
-          <select
+          <Select
+            size="sm"
             aria-label="Change dimension"
             value={selectValue}
             disabled={busy}
-            onChange={(event) => {
-              const value = event.target.value
+            items={[
+              { value: '', label: 'Change to…' },
+              ...dimensions.map((dimension) => ({ value: dimension.id, label: dimension.name })),
+              { value: 'none', label: NO_DIMENSION_LABEL },
+            ]}
+            onValueChange={(value) => {
               if (value === '') return
               if (value === 'none') onChoose({ action: 'none' })
               else onChoose({ dimension_id: value })
             }}
-          >
-            <option value="">Change to…</option>
-            {dimensions.map((dimension) => (
-              <option key={dimension.id} value={dimension.id}>{dimension.name}</option>
-            ))}
-            <option value="none">{NO_DIMENSION_LABEL}</option>
-          </select>
+          />
         </label>
         {canReject(item) && (
-          <button
+          <Button
+            size="sm"
+            variant="glass"
             type="button"
             className="ghost-button"
             disabled={busy}
             onClick={() => onChoose({ action: 'none' })}
           >
             Wrong, no dimension
-          </button>
+          </Button>
         )}
       </div>
     </div>
@@ -386,14 +392,17 @@ function UploadListButton({
           event.target.value = ''
         }}
       />
-      <button
+      <Button
+        size="md"
+        variant="filled"
         type="button"
         className="primary-button"
+        loading={busy}
         disabled={disabled || busy}
         onClick={() => fileRef.current?.click()}
       >
         Upload dimension list
-      </button>
+      </Button>
       {error && <p className="error-banner" role="alert">{error}</p>}
     </div>
   )

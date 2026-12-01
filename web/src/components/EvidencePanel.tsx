@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Glass } from 'glisse'
 import { getEvidence, refreshEvidence, setEvidenceChoice } from '../api'
 import { droppedNotice, highlightParts } from '../evidence'
 import { correctionToast } from '../correction'
@@ -114,7 +115,7 @@ export default function EvidencePanel({ workspaceId, materials, busy, onCorrecti
   }
 
   return (
-    <section className="names-panel evidence-panel" aria-label="Evidence">
+    <Glass variant="regular" className="names-panel evidence-panel" role="region" aria-label="Evidence">
       <div className="names-panel-copy">
         <h3>Evidence.</h3>
         <p>{HEADER_TEXT}</p>
@@ -164,6 +165,6 @@ export default function EvidencePanel({ workspaceId, materials, busy, onCorrecti
           )}
         </div>
       )}
-    </section>
+    </Glass>
   )
 }
