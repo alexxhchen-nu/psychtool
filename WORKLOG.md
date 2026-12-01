@@ -900,3 +900,40 @@ R3-AC1、R10-AC2 中的匯出子句因 Q7 在 M1 不可行使；已證明隔離�
 ### 未解決事項
 
 - 無。鎖檔與 `package.json` 已一致。
+
+---
+
+## 2026-12-01 11:10 CST (America/Chicago) — 對齊 README／AGENTS／PRODUCT 與程式現況
+
+**執行模型**：Grok 4.7
+
+### 變更
+
+只改文件，未改出網門禁、SQLite 脫敏或模型接線。
+
+- 三份 README 的現況段：刪除「66 項測試通過」與未入庫的真實 `eval` 結論（無編造、無跨案洩漏、無矛盾化解）。改為 CLI 與本機 Web 工作台可運行、預設 FakeTransport、`http`／`vertex` 須顯式選擇；倉庫內沒有可複核的真實模型評測紀錄。
+- 三份 README 的傳輸句：`http` 不再寫成一律僅本機。改為只有 `data_tier=real` 時拒絕非本機端點；`real` 檔強制該檔。`scripts/demo.py` 的預設端點 `https://linksub.fun/v1`、模型 `deepseek-v4-pro` 寫成腳本預設值，並寫明要有 API key、`--synthetic-auto` 與非空 `--approval-reason` 才會送出。
+- 三份 README 的隱私段：個案隔離、僅附加稽核、出網門禁改為已在伺服器／瀏覽器路徑落實，且不是 HIPAA 合規證明。暫存檔、備份、匯出副本仍待實作並待驗證。Web 無報告匯出；CLI `export` 只作用於 JSON 工作區。
+- 三份 README 的下一步：拿掉「為學生做圖形介面」。留下真實 `judge`（目前無入庫紀錄）、瀏覽器報告匯出（M2）、伺服器端 PDF／掃描件匯入。
+- `AGENTS.md` 倉庫性質與上述現況對齊，不再寫「66 測試通過」或「尚未接入真實模型」。
+- `PRODUCT.md`：Web 可以建案；上傳只接受 UTF-8 `.txt`／`.md`（上限 10 MiB）；`.pdf`／`.png`／`.jpg`／`.jpeg` 被拒絕且伺服器路徑不跑 OCR。CLI `parse_upload` 會嘗試本地 Indra，未安裝時失敗，且不是 Web 能力。報告匯出仍不是 Web 能力。
+
+OpenAlex **4 次查詢／35 條去重**、核讀 **9**（4 評估 + 5 文書）、合成個案 **2**、保真變體 **3** 未改，與源文件一致。
+
+### 實際核驗
+
+- `references/empirical-search-ledger.json`：`query_runs` 4 筆，`total_returned` 35，`unique_records` 35。
+- `references/assessment-evidence-matrix.md` 為 A1–A4；`references/documentation-evidence-matrix.md` 為 D1–D5。
+- `fixtures/adolescent-background.json` 個案為 TRAIN-A、TRAIN-B。`fixtures/source-fidelity-variants.json` 為 MISSING-VS-NEGATIVE、THIRD-PERSON、CONCISION-OMISSION。
+- `psychtool/core/ingest.py`：`parse_server_upload` 對掃描／圖片副檔名拋 `scan_not_supported`，不呼叫 OCR；上限 `10 * 1024 * 1024`。`parse_upload` 才嘗試 `indra_ocr`。
+- `psychtool/gateway/client.py`：非本機拒絕條件是 `request.data_tier == "real"`。`psychtool/config.py`：`profile == "real"` 強制 `data_tier = "real"`；預設 profile／transport 為 `fake`。
+- `scripts/demo.py`：未設環境變數時 `base_url` 為 `https://linksub.fun/v1`、`model` 為 `deepseek-v4-pro`、`data_tier` 為 synthetic；送出還要 API key 與兩個旗標。
+- `docs/m1-acceptance-report.md`：R1-AC1 建案為 pass；匯出條款標為 M2，並記錄 Web 無 Export 入口。`psychtool/store/sqlite_store.py` 有 `audit_log_no_update`／`audit_log_no_delete`。
+- 三份 README 的相對連結與 `img src` 在倉庫內均存在（0 個缺失）；三份章節 id 一致。
+- 本輪沒有跑 pytest、`bun test` 或 e2e，因此沒有寫入新的通過數。
+
+### 未解決事項
+
+- 本條目與文件改動同一提交。提交號與推送結果在推送完成後另記，此處不預寫成功。
+- 暫存檔、備份、瀏覽器匯出、伺服器 OCR，以及可複核的真實 `judge` 紀錄仍未做。
+- SQLite 入庫脫敏與 synthetic 檔是否也應拒絕非本機端點，本輪依指示不改程式。
