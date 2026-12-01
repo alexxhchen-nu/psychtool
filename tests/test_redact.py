@@ -71,6 +71,17 @@ def test_restore_unknown_token_left_untouched():
     assert restore_text("kept [[UNKNOWN_9]] here", {}) == "kept [[UNKNOWN_9]] here"
 
 
+def test_redact_parts_share_one_reversible_map():
+    from psychtool.core.redact import redact_parts
+
+    parts = ["Seen on 2026-11-24.", "Score 12345."]
+    redacted, token_map = redact_parts(parts)
+    assert redacted[0] != parts[0]
+    assert redacted[1] != parts[1]
+    assert len(token_map) == len(set(token_map))
+    assert [restore_text(part, token_map) for part in redacted] == parts
+
+
 def test_no_false_positive_on_plain_numbers():
     # a 5-digit number is treated as a zip (heuristic) but nothing else trips
     redacted, _ = redact_text("The room number is 202.")

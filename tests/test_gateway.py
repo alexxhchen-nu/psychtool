@@ -53,8 +53,15 @@ def _cfg(
     tier="synthetic",
     base_url="https://provider.invalid/v1",
     model="model-1",
+    transport="fake",
 ):
-    return Config(base_url=base_url, model=model, data_tier=tier, api_key="test-key")
+    return Config(
+        base_url=base_url,
+        model=model,
+        data_tier=tier,
+        api_key="test-key",
+        transport=transport,
+    )
 
 
 def _prepare(workspace, *, config=None, source_refs=None):
@@ -271,6 +278,56 @@ def test_real_request_refuses_external_endpoint_before_transport(tmp_path):
         )
 
     assert transport.calls == []
+
+
+def test_synthetic_http_refuses_nonlocal_before_transport(tmp_path):
+    workspace = init_workspace(tmp_path / "workspace", case_id="case-a")
+    config = _cfg(base_url="https://linksub.fun/v1", transport="http")
+    approved = _approve(workspace, config=config)
+    transport = TransportSpy()
+
+    with pytest.raises(NetworkForbiddenError, match="http transport"):
+        send_approved(
+            workspace,
+            approved.request_id,
+            config=config,
+            transport=transport,
+        )
+
+    assert transport.calls == []
+    assert get_egress_request(workspace, approved.request_id).status == "approved"
+
+
+def test_synthetic_http_transport_identity_refuses_remote_url(tmp_path):
+    """Passing the real HTTP function is enough; config.transport may stay fake."""
+    workspace = init_workspace(tmp_path / "workspace", case_id="case-a")
+    config = _cfg(base_url="https://provider.invalid/v1")
+    approved = _approve(workspace, config=config)
+
+    with pytest.raises(NetworkForbiddenError, match="http transport"):
+        send_approved(
+            workspace,
+            approved.request_id,
+            config=config,
+            transport=http_transport,
+        )
+
+    assert get_egress_request(workspace, approved.request_id).status == "approved"
+
+
+def test_synthetic_http_allows_local_endpoint(tmp_path):
+    workspace = init_workspace(tmp_path / "workspace", case_id="case-a")
+    config = _cfg(base_url="http://127.0.0.1:11434/v1", transport="http")
+    approved = _approve(workspace, config=config)
+    transport = TransportSpy()
+
+    assert send_approved(
+        workspace,
+        approved.request_id,
+        config=config,
+        transport=transport,
+    ) == "Clean generated text."
+    assert len(transport.calls) == 1
 
 
 @pytest.mark.parametrize(

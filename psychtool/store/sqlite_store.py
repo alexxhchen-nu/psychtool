@@ -65,7 +65,7 @@ CASE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 # Mirrors the material-id rule used by the ingest path.
 MATERIAL_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
-_SCHEMA_VERSION = 8
+_SCHEMA_VERSION = 9
 
 # R5 (ADR 0015): when SHE chose the category/role, the effective reason is a
 # fixed sentence about her choice — never the rule's keyword sentence, which
@@ -363,6 +363,22 @@ _SCHEMA_STATEMENTS = (
             REFERENCES evidence(case_id, evidence_id)
     )
     """,
+    # Local reversible redaction map for one material version (schema v9).
+    # The material rows keep the original source text so verbatim quotes match
+    # the JSON workspace. This table is the only copy of the token-to-original
+    # mapping. It is not written into the audit log or into egress requests.
+    """
+    CREATE TABLE IF NOT EXISTS material_token_maps (
+        case_id     TEXT NOT NULL,
+        material_id TEXT NOT NULL,
+        version     INTEGER NOT NULL,
+        token       TEXT NOT NULL,
+        original    TEXT NOT NULL,
+        PRIMARY KEY (case_id, material_id, version, token),
+        FOREIGN KEY (case_id, material_id, version)
+            REFERENCES materials(case_id, material_id, version) ON DELETE CASCADE
+    )
+    """,
     """
     CREATE TRIGGER IF NOT EXISTS audit_log_no_update
     BEFORE UPDATE ON audit_log
@@ -618,6 +634,23 @@ _MIGRATION_STATEMENTS = {
                 ON DELETE CASCADE,
             FOREIGN KEY (case_id, evidence_id)
                 REFERENCES evidence(case_id, evidence_id)
+        )
+        """,
+    ),
+    # Schema v8 -> v9: local reversible token map for ingested materials.
+    # Additive. Existing rows have no map (their source text is unchanged).
+    # The audit chain is not rewritten.
+    9: (
+        """
+        CREATE TABLE IF NOT EXISTS material_token_maps (
+            case_id     TEXT NOT NULL,
+            material_id TEXT NOT NULL,
+            version     INTEGER NOT NULL,
+            token       TEXT NOT NULL,
+            original    TEXT NOT NULL,
+            PRIMARY KEY (case_id, material_id, version, token),
+            FOREIGN KEY (case_id, material_id, version)
+                REFERENCES materials(case_id, material_id, version) ON DELETE CASCADE
         )
         """,
     ),
@@ -1234,6 +1267,8 @@ class CaseStore:
         blocked_count: int = 0,
         blocked_hash: str | None = None,
         kind: str = "case",
+        token_map: dict[str, str] | None = None,
+        audit_text: str | None = None,
     ) -> Material:
         """Append the next immutable version of a material (one transaction).
 
@@ -1245,6 +1280,12 @@ class CaseStore:
         ``kind`` is ``'case'`` for clinical source materials and ``'dims'``
         for her uploaded dimension list (ADR 0016). Dims materials are never
         used for evidence extraction.
+
+        ``token_map`` is the local reversible map from the ingest redaction.
+        When it is not ``None`` it is stored in ``material_token_maps`` in
+        this same transaction. It is never copied into the audit row.
+        ``audit_text``, when set, is what the import digest covers instead of
+        the stored passage text (ingest passes the redacted passages).
         """
         if kind not in ("case", "dims"):
             raise ValueError("material kind must be 'case' or 'dims'")
@@ -1295,16 +1336,28 @@ class CaseStore:
                         passage.text,
                     ),
                 )
+            if token_map is not None:
+                for token, original in token_map.items():
+                    connection.execute(
+                        "INSERT INTO material_token_maps"
+                        " (case_id, material_id, version, token, original)"
+                        " VALUES (?, ?, ?, ?, ?)",
+                        (self._case_id, material_id, version, token, original),
+                    )
             # The audit row commits with the material it describes: content
-            # hash only, never title/provider/date/passage text.
+            # hash only, never title/provider/date/passage text, and never
+            # the token map or its original values.
+            digest_source = (
+                audit_text
+                if audit_text is not None
+                else "\n\n".join(p.text for p in passages)
+            )
             self.append_audit(
                 case_id=self._case_id,
                 action="material.import",
                 object_type="material",
                 object_id=material_id,
-                content_hash=hashlib.sha256(
-                    "\n\n".join(p.text for p in passages).encode("utf-8")
-                ).hexdigest(),
+                content_hash=hashlib.sha256(digest_source.encode("utf-8")).hexdigest(),
             )
             if blocked_count:
                 # R13 (ADR 0013): the block row rides the same transaction as
@@ -1323,6 +1376,22 @@ class CaseStore:
                 # commit or roll back together (ADR 0016).
                 self.build_dimensions()
         return material
+
+    def get_material_token_map(self, material_id: str, version: int) -> dict[str, str]:
+        """Local reversible map for one material version. Empty if none was stored.
+
+        Callers that build a model request must not attach this map. The
+        egress prepare path redacts again and discards that second map.
+        """
+        rows = self._db.execute(
+            """
+            SELECT token, original FROM material_token_maps
+            WHERE case_id = ? AND material_id = ? AND version = ?
+            ORDER BY token
+            """,
+            (self._case_id, material_id, version),
+        ).fetchall()
+        return {row["token"]: row["original"] for row in rows}
 
     # -- known names ------------------------------------------------------
 

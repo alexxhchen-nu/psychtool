@@ -58,7 +58,10 @@ API keys.
 Approval is an additional control, not a replacement for endpoint policy:
 `real` remains restricted to local endpoints and requires human approval for
 each request; `synthetic` network use requires an explicit `synthetic_auto`
-approval and reason (or human approval). Both approval modes validate the caller's
+approval and reason (or human approval). The `http` transport also refuses a
+non-local endpoint on the synthetic tier. Vertex remains the only supported
+non-local cloud path for synthetic (ADR 0022). That refusal is not a HIPAA
+compliance claim. Both approval modes validate the caller's
 preview hash under the request transition lock. Claim freshness also checks the
 claim's underlying material version before sending. Transport exceptions can
 occur after delivery, so they retain the send lock and block repeat sends; no
@@ -107,9 +110,16 @@ as out of scope for automatic text redaction and must be supplied externally
   just from structured fields.
 - "Actual knowledge": if the holder knows the remainder could re-identify the
   individual, Safe Harbor does not apply regardless of the scan.
-- The token map is reversible by design, but the strict model-egress path does
-  not retain it for reconstruction; it must never be sent to a model or
-  persisted alongside PHI.
+- The token map is reversible by design. The strict model-egress path does
+  not retain its prepare-time map for reconstruction; that map must never be
+  sent to a model, written into an egress request, or copied into the audit log.
+
+The SQLite ingest path is separate from egress. It keeps the original source
+text on the material rows (the same verbatim source the JSON workspace keeps
+for passages) and stores one local token map in `material_token_maps`, so a
+date or a five-digit span can be restored with `restore_text`. That map is
+not part of the material API payload, the audit row, or any egress request.
+Keeping it does not establish HIPAA compliance.
 
 ## Extension point
 

@@ -72,8 +72,10 @@ def test_paste_reuses_identifier_redaction(client):
         {"category": "telephone", "label": "Telephone numbers"}
     ]
     stored = payload["material"]["passages"][0]["text"]
-    assert "312-555-0142" not in stored
-    assert "[[TELEPHONE_0]]" in stored
+    assert stored == "Call 312-555-0142 about the synthetic fixture."
+    assert payload["material"]["date"] == "2026-11-20"
+    assert "token_map" not in payload
+    assert "token_map" not in payload["material"]
 
 
 def test_paste_versions_like_uploads(client):

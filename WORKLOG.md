@@ -955,3 +955,25 @@ OpenAlex **4 次查詢／35 條去重**、核讀 **9**（4 評估 + 5 文書）�
 ### 未解決事項
 
 - 與上一則相同：暫存檔、備份、瀏覽器匯出、伺服器 OCR、可複核的真實 `judge` 紀錄仍未做；入庫脫敏與 synthetic 出網範圍未改程式。
+
+---
+
+## 2026-12-01 11:33 America/Chicago — 合成檔 http 只留本機，SQLite 導入保留可逆 token map
+
+**執行模型**：Grok 4.7
+
+### 變更
+
+- `psychtool/gateway/client.py`：`data_tier=real` 仍在任何傳輸上拒絕非本機端點，錯誤文案未改。合成檔的 `http`（`config.transport == "http"`，或傳入的就是 `http_transport`）也拒絕非本機。ADR 0022 的 Vertex 仍是合成檔唯一允許的非本機雲端路徑；假傳輸／測試替身不是 `http`，不在這條拒絕裡。ADR 0003 允許已批准的合成檔網路呼叫，但沒有授權這條 `http` 傳輸離開本機。
+- `scripts/demo.py`：去掉默認 `https://linksub.fun/v1`。未設置 `PSYCHTOOL_BASE_URL`，或該地址不是本機時，即使有密鑰和 `--synthetic-auto` 也以退出碼 1 停止，不會送出。
+- SQLite `import_upload`：材料列保留原文（與 JSON 工作區的段落原文、ADR 0014 逐字引用一致）。同一計數器產生的 token map 寫入 `material_token_maps`（schema v9）。審計列只留脫敏後段落的雜湊，不寫原文、不寫 map。材料 API 不回 map，identifier finding 仍不回 `value`。出網準備仍自行脫敏並丟棄那一次的 map，不讀這張表。
+- 三份 README 與 `AGENTS.md` 裡「只有 real 才拒絕非本機」和 demo 默認 linksub 的句子已改。`HANDOFF.md` 沒有這兩句，未改。`references/redaction.md` 區分出網 map 與入庫 map。沒有把任何門禁寫成 HIPAA 合規。
+
+### 實際核驗
+
+- `python3 -m pytest -q` → **901 passed**，1 條 Starlette/`httpx` deprecation warning。本環境沒有 `uv`，用 `python3 -m pip install --user -e ".[dev]"` 後以 `python3 -m pytest` 跑。沒有接真實模型，沒有跑 OCR，沒有改對比度。
+
+### 未解決事項
+
+- 暫存檔、備份、瀏覽器匯出、伺服器 OCR，以及可複核的真實 `judge` 紀錄仍未做。
+- ZIP 正則仍會把任意 5 位數標成 `zip`。原文留在材料列，map 可還原；正則本身這輪沒有收緊。

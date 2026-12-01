@@ -4,7 +4,7 @@
 
 ## 仓库性质
 
-核心应用已实现并可运行：`psychtool` CLI、textual 仪表盘、启动横幅，以及本地 Web 工作台（建案、`.txt`／`.md`、egress）。默认 `PSYCHTOOL_PROFILE=fake`（离线 FakeTransport）。`http` 与 `vertex` 须显式选择；只有 `data_tier=real` 时拒绝非本机端点。`scripts/demo.py` 在未设环境变量时的默认端点是 `https://linksub.fun/v1`（模型 `deepseek-v4-pro`，`data_tier=synthetic`），这不是已存档的评测。仓库内没有可复核的真实模型评测记录。文档不写未当次核验的测试通过数。任何文档不得把设计目标写成已实现能力，不得声称 HIPAA 合规、临床有效性或模型性能结论。
+核心应用已实现并可运行：`psychtool` CLI、textual 仪表盘、启动横幅，以及本地 Web 工作台（建案、`.txt`／`.md`、egress）。默认 `PSYCHTOOL_PROFILE=fake`（离线 FakeTransport）。`http` 与 `vertex` 须显式选择。`http` 在 synthetic 与 `real` 都拒绝非本机端点；`real` 档对任何传输都拒绝非本机端点，这项没有放宽。合成档的非本机云端路径只剩 ADR 0022 的 `vertex`。`scripts/demo.py` 没有默认第三方端点，未设置本机 `PSYCHTOOL_BASE_URL` 时不会送出。仓库内没有可复核的真实模型评测记录。文档不写未当次核验的测试通过数。任何文档不得把设计目标写成已实现能力，不得声称 HIPAA 合规、临床有效性或模型性能结论。
 
 ## README 维护规则
 

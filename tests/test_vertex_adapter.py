@@ -377,3 +377,36 @@ def test_deidentified_preview_hides_known_name(tmp_path):
     assert "Alex Rivera" not in preview
     assert "[[NAME_" in preview
     assert "name" in request.identifier_categories
+
+
+def test_synthetic_vertex_endpoint_is_not_refused_as_http(tmp_path, monkeypatch):
+    """ADR 0022: synthetic Vertex stays allowed. This does not loosen real."""
+    install_egress_guard(monkeypatch)
+    workspace = init_workspace(tmp_path / "workspace", case_id="case-a")
+    config = _vertex_config()
+    approved = _approve(workspace, config=config)
+    transport = TransportSpy()
+
+    assert (
+        send_approved(
+            workspace, approved.request_id, config=config, transport=transport
+        )
+        == "Clean generated text."
+    )
+    assert len(transport.calls) == 1
+
+
+def test_synthetic_http_refuses_vertex_url_before_transport(tmp_path, monkeypatch):
+    install_egress_guard(monkeypatch)
+    workspace = init_workspace(tmp_path / "workspace", case_id="case-a")
+    config = _vertex_config(transport="http", profile="fake")
+    approved = _approve(workspace, config=config)
+    transport = TransportSpy()
+
+    with pytest.raises(NetworkForbiddenError, match="http transport"):
+        send_approved(
+            workspace, approved.request_id, config=config, transport=transport
+        )
+
+    assert transport.calls == []
+    assert get_egress_request(workspace, approved.request_id).status == "approved"
