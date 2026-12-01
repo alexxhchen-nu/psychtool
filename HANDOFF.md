@@ -1,6 +1,6 @@
 # psychtool — Session Handoff (`HANDOFF.md`)
 
-- **Updated:** 2026-12-01 08:32 PST
+- **Updated:** 2026-12-01 08:35 PST
 - **Repository / Branch:** `alexxhchen-nu/psychtool` (`main` at `e2b123d`, this handoff). The UI checks below were run on `67fde15`.
 - **Scope Completed:** Desktop Web UI polish, `DESIGN.md`, self-hosted `geist` typography, and full migration of all web controls & drawer surfaces to `0kzh/glisse` (`glisse@^1.0.1`).
 
@@ -42,7 +42,7 @@
 
 ## 3. Environment & Toolchain Gotchas
 
-- **Installing npm packages in `web/`:** Use `npm install --no-package-lock` — do **not** run `bun install` (fails on `web/bun.lock` `UnknownLockfileVersion: 2`) and do **not** touch `web/bun.lock`. (`bun test` works normally.)
+- **Installing frontend dependencies in `web/`:** CI runs `bun install --frozen-lockfile` there. That command currently fails because `geist` and `glisse` are in `package.json` but missing from `web/bun.lock`. Run `bun install` in `web/` and commit the updated lockfile. Do not use `npm install --no-package-lock` for this tree. (`bun test` works normally.)
 - **Running Python tests:** Always use `uv run --all-extras pytest` (bare `uv run pytest` lacks `fastapi`).
 - **Running Playwright E2E:** Set `PW_CHROMIUM_CHANNEL=chrome` (uses system Chrome). Stop any running `psychtool-server` on port `8000` first, because Playwright's `webServer` binds `127.0.0.1:8000` with `reuseExistingServer: false`.
 - **Glisse + `contrast.js` notes:**
@@ -54,7 +54,7 @@
 
 ## 4. Product & Compliance Guardrails (Do Not Regress)
 
-- Prototype is **not HIPAA compliant** and not connected to a real clinical model; keep `.privacy-banner` permanently visible outside the scroll container.
+- Prototype is **not HIPAA compliant** and not connected to a real clinical model. Keep `.privacy-banner` visible on every screen: outside the workspace scroller on the desktop shell, and pinned when the page itself scrolls.
 - Never add an Export button or menu entry (Q7, enforced by `web/tests/export-ui.test.ts` and `web/e2e/workspace.e2e.ts`).
 - Keep **Prepare / Approve / Send** strictly separate in `EgressReviewPanel`, and enforce **one enabled `.primary-button` at a time** in `.section-canvas` (`web/e2e/section-edit.e2e.ts`).
 - `SourceCard` sits beside the editor above 1280px and spans the full width under the editor at 1280px and below. It is never a modal overlay and never fabricates page numbers.
@@ -63,6 +63,6 @@
 
 ## 5. Suggested Next Steps
 
-1. **Real model / transport integration or M2 features** (when prioritized): keep the exact egress preview, redaction gate, and audit log intact.
-2. **Dark mode / reduced-transparency QA** (optional): verify `prefers-reduced-transparency: reduce` and narrow mobile (`<= 720px`) with Glisse drawers if mobile use becomes a priority.
+1. **Do not start a live model or M2 until the user explicitly prioritizes one named item.** M2 includes export. The no-export rule in section 4 stays in force until that prioritization names export. If a named item is prioritized, keep the exact egress preview, redaction gate, and audit log intact.
+2. **Optional layout check, unstarted until the user prioritizes mobile.** Verify `prefers-reduced-transparency: reduce` and narrow layouts at `720px` with Glisse drawers. Do not add a dark theme as part of that check.
 3. **README sync** (only when user-facing product capabilities or counts change): update `README.md`, `README.zh-CN.md`, and `README.en.md` together per [`AGENTS.md`](AGENTS.md).

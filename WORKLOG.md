@@ -852,3 +852,27 @@ R3-AC1、R10-AC2 中的匯出子句因 Q7 在 M1 不可行使；已證明隔離�
 ### 未解決事項
 
 - 安裝說明、第 5 節後續工作、深色模式與隱私橫幅是否改寫，仍等這次文件審閱的確認，尚未寫入。
+
+---
+
+## 2026-12-01 10:35 CST — Apply the approved handoff wording
+
+**執行模型**：Grok 4.7（ce-doc-review）
+
+### 變更
+
+使用者確認套用四項交接文字：
+
+- `web/` 安裝改為：CI 的 `bun install --frozen-lockfile` 目前會失敗，因為 `geist` 與 `glisse` 不在 `web/bun.lock`。下一輪應在 `web/` 執行 `bun install` 並提交更新後的 lockfile。刪除「不要碰 lockfile／改用 npm」的說法。
+- 第 5 節第 1 項改為未指名就不開始真實模型或 M2；M2 含匯出，第 4 節的禁止匯出在該項被指名之前仍然有效。
+- 第 5 節第 2 項只留縮小透明度與 720px 版面檢查，並寫明不要順便加深色主題。
+- 隱私橫幅：桌面殼層維持在工作區捲動區之外；頁面本身會捲動時改為釘住。
+
+### 實際核驗
+
+- 只改 `HANDOFF.md` 與本日誌。沒有執行 `bun install`，也沒有重跑測試。
+- 先前已核對：`cd web && bun install --frozen-lockfile` 失敗，訊息為 lockfile 與 `package.json` 不一致（`geist` 已加入）。
+
+### 未解決事項
+
+- `web/bun.lock` 仍未更新。交接文件現在要求下一輪更新它，本輪沒有做。
