@@ -738,3 +738,27 @@ R3-AC1、R10-AC2 中的匯出子句因 Q7 在 M1 不可行使；已證明隔離�
 ### 實際核驗
 
 - 純文件變更；先前已通過 `pytest` 891 passed、`bun test` 236 pass、Playwright E2E 33 passed（無程式碼變更）。
+
+---
+
+## 2026-12-01 07:00 PST — Geist Typography + CSP-Safe Restrained Liquid Glass Chrome
+
+執行模型：Antigravity (agentic session)。安裝 `geist`（v1.9.2，SIL OFL 1.1）並接入本地打包的 `Geist` / `Geist Mono` 可變字體，搭配零內聯樣式、符合嚴格 CSP（`style-src 'self'; font-src 'self'`）的純 CSS 克制液態玻璃外殼，並同步更新 `DESIGN.md`。
+
+### 變更
+
+- `web/package.json`：新增 `geist`（`^1.9.2`）依賴。
+- `web/src/App.css`：
+  - 新增 `Geist`（regular / italic）與 `Geist Mono` 本地可變 `.woff2` `@font-face`（經 Vite 打包至 `dist/assets/`，零遠端字體請求）；更新 `--sans` 與 `--mono`。
+  - 新增 `--glass-surface`、`--glass-surface-strong`、`--glass-surface-subtle`、`--glass-blur`、`--glass-rim`、`--glass-shadow` 與柔和環境底色；套用於 `.topbar`、`.case-strip`、`.section-rail`、`.review-panel`、`.editor-toolbar`、`.source-card` 與 `.names-panel`。
+  - 臨床正文編輯區（`.section-canvas`、`.editor-input`、`.egress-preview`）維持 100% 不透明純白，並補齊 `@media (prefers-reduced-transparency: reduce)` 全不透明降級。
+- `DESIGN.md`：同步記錄 `geist` 字體與液態玻璃 token 及降透明規則。
+
+### 實際核驗
+
+- `cd web && npm run build`：通過（`Geist-Variable`、`GeistMono-Variable`、`Geist-Italic` 均由 Vite 本地打包）。
+- `cd web && PW_CHROMIUM_CHANNEL=chrome npx playwright test e2e/security.e2e.ts e2e/contrast.e2e.ts e2e/visual.e2e.ts e2e/workspace.e2e.ts`：5 passed：
+  - `security.e2e.ts`：嚴格 CSP `style-src 'self'` / `font-src 'self'` 通過，0 條 CSP 報錯。
+  - `contrast.e2e.ts`：135 measured / 0 failures / min 3.54:1。
+  - `visual.e2e.ts`：1440 0.87%、1280 1.10%、1024 1.77%（皆 ≤ 2%，無需更動原基線）。
+- 實機載入核驗：`document.fonts` 確認 `Geist (100 900 normal)` 與 `Geist Mono (100 900 normal)` 成功自 `'self'` 載入，並已完成 1440×900 實機截圖目視檢查。

@@ -39,20 +39,26 @@ All UI surfaces must reference CSS custom properties from `:root` rather than ra
 | `--chk` / `--chk-bd` / `--chk-bg` | `#7D5A3C` / `#C98A3E` / `#FFF5ED` | Draft / Needs review / Clinician-authored / Synthetic confirmation |
 | `--un` / `--un-bd` / `--un-bg` | `#9B3B36` / `#D33D3D` / `#FFF3F1` | Empty / Unverified / Error banners |
 | `--hl` | `#FFDACD` | Text selection and source passage highlight `<mark>` |
+| `--glass-surface` | `rgba(255, 255, 255, 0.78)` | Frosted chrome surface (`.topbar`, `.section-rail`, `.review-panel`) |
+| `--glass-surface-strong` | `rgba(255, 255, 255, 0.88)` | Frosted elevated controls & cards (`.editor-toolbar`, `.source-card`, `.names-panel`) |
+| `--glass-surface-subtle` | `rgba(250, 250, 252, 0.74)` | Secondary frosted strip (`.case-strip`, `.source-hint`) |
+| `--glass-blur` | `blur(18px) saturate(165%)` | Pure-CSS backdrop blur (disabled under `prefers-reduced-transparency: reduce`) |
+| `--glass-rim` | `rgba(255, 255, 255, 0.92)` | Specular top inset rim highlight |
 
 ### Contrast Floor (Enforced by `web/e2e/contrast.e2e.ts`)
 - Normal text: **≥ 4.5:1**
 - Large text & non-text UI indicators (form borders, focus rings): **≥ 3.0:1**
 - Focus ring: `2px solid var(--accent-ink)` with `outline-offset: 3px` on `:focus-visible`.
+- Clinical writing surfaces (`.section-canvas`, `.editor-input`, `.egress-preview`) remain **100% opaque `#FFFFFF`**.
 
 ---
 
 ## 3. Typography & CSP
 
-Strict `'self'` Content-Security-Policy (ADR 0011): **never** load remote fonts. Use only the bundled SIL OFL 1.1 subsets in `web/src/fonts/`:
+Strict `'self'` Content-Security-Policy (`style-src 'self'; font-src 'self'`, ADR 0011): **never** load remote fonts or inject runtime inline styles. All fonts are bundled locally into `dist/assets/` via Vite (SIL OFL 1.1):
 
-- **Sans (`--sans`):** `"Proto Sans"` (local Inter Latin subset: 400, 400 italic, 600, 700). Body default `15px / 1.6`; editor prose `15px / 1.75`; UI labels `12px–13px`.
-- **Mono (`--mono`):** `"Proto Mono"` (local IBM Plex Mono Latin subset: 400, 600). Used for case IDs, source IDs, version tags, hashes, and `.egress-preview`.
+- **Sans (`--sans`):** `"Geist"` (variable `.woff2` from npm `geist`, fallback `"Proto Sans"`). Body default `15px / 1.6`; editor prose `15px / 1.75`; UI labels `12px–13px`.
+- **Mono (`--mono`):** `"Geist Mono"` (variable `.woff2` from npm `geist`, fallback `"Proto Mono"`). Used for case IDs, source IDs, version tags, hashes, and `.egress-preview`.
 - **Tabular numerals:** Apply `font-variant-numeric: tabular-nums` to counts and progress readouts (`.case-meta`).
 
 ---
