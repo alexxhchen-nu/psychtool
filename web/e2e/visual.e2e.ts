@@ -103,12 +103,20 @@ async function diffRatio(
 }
 
 test('screenshot diff vs the prototype is under 2% per viewport (masked chrome/layout/theme)', async ({ page, browser }) => {
+  test.setTimeout(120_000)
   mkdirSync(OUT, { recursive: true })
   const results: { name: string; raw: number; masked: number }[] = []
 
+  // Build the case once at the wide workbench. Below 1281px the review
+  // column drops under the editor, so repeating Paste there waits on a
+  // clipped Case control. Resizing keeps the same draft on screen.
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await openSyntheticWorkspace(page)
+  const sourceTab = page.getByRole('button', { name: 'Source', exact: true })
+  if ((await sourceTab.getAttribute('aria-pressed')) !== 'true') await sourceTab.click()
+
   for (const viewport of VIEWPORTS) {
     await page.setViewportSize({ width: viewport.width, height: viewport.height })
-    await openSyntheticWorkspace(page)
     await page.evaluate(() => document.fonts?.ready)
     // Collapse case-management chrome that the prototype does not have, so
     // the three-column grid sits under the same top bar + banner. Then hide

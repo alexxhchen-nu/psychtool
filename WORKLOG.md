@@ -4,6 +4,35 @@
 
 ---
 
+## 2026-12-01 14:45 CST — 工作台方向 A：稿紙先出現
+
+**執行模型**：Grok 4.7
+
+### 變更
+
+- `/workspace` 首屏改為稿紙先出現。頂欄只留品牌、Case 與系統狀態。建案、報告模板，以及 Upload material、Paste synthetic text、Review intake claims、Evidence、Dimensions、Identifying info 收進右側審閱欄的 Source／Case 切換，不再以全寬抽屜蓋住三欄。
+- 段落畫布用 `#F9F5EE`，小卡片用 `#F7F7F5`，段落標題用本機 Instrument Serif（OFL，`web/src/fonts/`）。正文仍是 Geist。強調色維持 `#C42A00`。沒有遠端字型，沒有行銷頁。
+- 六個個案工具改為不透明的原生按鈕，並關掉背景色過渡，避免對比抽樣落到半透明或過渡中的白底。Paste synthetic text 與 Evidence 的文字對比因此穩定。
+- 三欄鎖高改到 `>= 1101px`，與原型在 1100px 才收起審閱欄一致，1280 寬仍看得到 Case。`<= 1100px` 審閱欄落到編輯器下方時，格子改為內容高度，避免工具被裁切。
+- 端到端在已有個案時，先等工作台清單穩定，再打開 Case 才填新個案編號。
+- 事實句未變（OpenAlex 4 次查詢／35 條去重、核讀 9 項、合成個案 2 例、保真變體 3 組）。三份 README 未改。未接真實模型或 OCR，未寫 HIPAA 合規。
+
+### 實際核驗結果
+
+- `cd web && bun test` → **236 pass / 0 fail**。
+- `cd web && bun run build` → tsc + vite 成功；Instrument Serif 打進本機 `dist/assets`。
+- `PW_CHROMIUM_CHANNEL=chrome bunx playwright test` → **33 pass / 0 fail**（45.3s）。
+- 對比：`CONTRAST spa: 126 measured, 0 failures, min 3.1:1`（非文字邊框；文字門檻 4.5:1 無失敗）。
+- 視覺：遮罩後 1440×900 **1.03%**、1280×800 **1.27%**、1024×768 **1.77%**，皆低於 2%。
+- 1440×900 截圖：Source 預設看到 History 稿紙與引用欄；Case 打開後六個工具在右欄，編輯器仍在。隱私橫幅仍在。沒有 Export。
+
+### 未解決事項
+
+- `check_design_md.py` 對 DESIGN.md 既有的非路徑反引號仍會以 exit 1 結束；本輪沒有把那些記號改成檔案路徑。
+- 未跑真實模型，未做 OCR。
+
+---
+
 ## 2026-11-24 12:24 CST — PT-01 瀏覽器瘦路徑（walking skeleton）
 
 **執行模型**：kimi-for-coding via Grok Workhorse

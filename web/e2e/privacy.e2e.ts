@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { fillNewCaseId, openCaseTools } from './workspace-helpers'
 
 const BANNER =
   'Please note: This prototype is not HIPAA compliant yet. Do not enter real patient information. Use only synthetic or separately approved practice materials.'
@@ -9,10 +10,11 @@ test('R15: privacy banner stays visible on work, upload and paste surfaces; UI d
   await expect(banner).toBeVisible()
 
   const caseId = `e2e-r15-${Date.now()}`
-  await page.getByLabel('New case ID').fill(caseId)
+  await fillNewCaseId(page, caseId)
   await page.getByRole('button', { name: 'Create case' }).click()
   await expect(page.getByRole('combobox', { name: 'Case', exact: true })).toHaveValue(caseId)
   await expect(banner).toBeVisible()
+  await openCaseTools(page)
 
   await page.getByRole('button', { name: 'Paste synthetic text' }).click()
   await expect(page.locator('.paste-panel')).toBeVisible()

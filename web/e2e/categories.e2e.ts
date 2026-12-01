@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { fillNewCaseId, openCaseTools } from './workspace-helpers'
 
 // PT-07 (GROK-37) browser check against the real backend: R5 — every
 // evidence item shows one suggested category with a reason that quotes
@@ -22,9 +23,10 @@ async function setupCaseWithSchoolNote(page: import('@playwright/test').Page, pr
   await page.goto('/')
 
   const caseId = `${prefix}-${Date.now()}`
-  await page.getByLabel('New case ID').fill(caseId)
+  await fillNewCaseId(page, caseId)
   await page.getByRole('button', { name: 'Create case' }).click()
   await expect(page.getByRole('combobox', { name: 'Case', exact: true })).toHaveValue(caseId)
+  await openCaseTools(page)
 
   await page.getByRole('button', { name: 'Upload material' }).click()
   const upload = page.locator('.upload-panel')
@@ -98,6 +100,7 @@ test('R5 correction persists across reload', async ({ page }) => {
   await page.reload()
   // A fresh load selects the first case in the list; pick this test's case.
   await page.getByRole('combobox', { name: 'Case', exact: true }).selectOption(caseId)
+  await openCaseTools(page)
   await page.getByRole('button', { name: 'Evidence' }).click()
   const weatherAfterReload = page.getByTestId('evidence-item').filter({ hasText: WEATHER_QUOTE })
   await expect(weatherAfterReload.getByTestId('category-chip')).toHaveText('Other')
@@ -115,6 +118,7 @@ test('R5 correction persists across reload', async ({ page }) => {
   await page.reload()
   // A fresh load selects the first case in the list; pick this test's case.
   await page.getByRole('combobox', { name: 'Case', exact: true }).selectOption(caseId)
+  await openCaseTools(page)
   await page.getByRole('button', { name: 'Evidence' }).click()
   const weatherAfterRefresh = page.getByTestId('evidence-item').filter({ hasText: WEATHER_QUOTE })
   await expect(weatherAfterRefresh.getByTestId('category-chip')).toHaveText('Other')

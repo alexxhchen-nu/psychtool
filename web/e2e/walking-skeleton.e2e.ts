@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { fillNewCaseId, openCaseTools } from './workspace-helpers'
 
 // Full PT-01 walking skeleton against the real backend (webServer in
 // playwright.config.ts). The server runs the offline FakeTransport by
@@ -21,12 +22,13 @@ test('walking skeleton: case -> paste -> evidence -> egress -> save -> reload', 
 
   // 1. Create a new case in the browser.
   const caseId = `e2e-${Date.now()}`
-  await page.getByLabel('New case ID').fill(caseId)
+  await fillNewCaseId(page, caseId)
   await page.getByRole('button', { name: 'Create case' }).click()
   // The created case becomes the selected value of the topbar Case combobox.
   const casePicker = page.getByRole('combobox', { name: 'Case', exact: true })
   await expect(casePicker).toHaveValue(caseId)
-  // The form is cleared for the next case.
+  // The form is cleared for the next case. It now lives in the Case column.
+  await openCaseTools(page)
   await expect(page.getByLabel('New case ID')).toHaveValue('')
 
   // 2. Paste a short synthetic text block, confirming it is synthetic.
@@ -97,6 +99,7 @@ test('walking skeleton: case -> paste -> evidence -> egress -> save -> reload', 
   await page.reload()
   await expect(page.getByText(BANNER)).toBeVisible()
   await expect(page.getByRole('combobox', { name: 'Case', exact: true })).toHaveValue(caseId)
+  await openCaseTools(page)
   await expect(page.locator('.case-meta')).toContainText('1 materials')
   await expect(page.locator('.case-meta')).toContainText('1 claims')
   await page.locator('.section-rail').getByRole('button', { name: /History/ }).click()

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { acceptFirstClaim, openSyntheticWorkspace } from './workspace-helpers'
+import { acceptFirstClaim, openCaseTools, openSyntheticWorkspace } from './workspace-helpers'
 
 // PT-10 / GROK-40 / R8: three-column workspace, source card shows only real
 // locations, and the prototype Export control is not ported (Q7).
@@ -7,6 +7,7 @@ import { acceptFirstClaim, openSyntheticWorkspace } from './workspace-helpers'
 test('R8-AC1 R8-AC2: clicking evidence or a cited claim fills the right-column source card; the editor stays visible; no invented page', async ({ page }) => {
   await openSyntheticWorkspace(page)
 
+  await openCaseTools(page)
   await page.getByRole('button', { name: 'Evidence' }).click()
   const evidenceItem = page.getByTestId('evidence-item').first()
   await expect(evidenceItem).toBeVisible()

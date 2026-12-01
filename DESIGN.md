@@ -49,7 +49,7 @@ All UI surfaces must reference CSS custom properties from `:root` rather than ra
 - Normal text: **≥ 4.5:1**
 - Large text & non-text UI indicators (form borders, focus rings): **≥ 3.0:1**
 - Focus ring: `2px solid var(--accent-ink)` with `outline-offset: 3px` on `:focus-visible`.
-- Clinical writing surfaces (`.section-canvas`, `.editor-input`, `.egress-preview`) remain **100% opaque `#FFFFFF`**.
+- The section sheet (`.section-canvas`) is opaque `#F9F5EE`. The writing field (`.editor-input`) and egress preview remain opaque `#FFFFFF`.
 
 ---
 
@@ -58,6 +58,7 @@ All UI surfaces must reference CSS custom properties from `:root` rather than ra
 Content-Security-Policy (ADR 0011): `script-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; style-src 'self' 'unsafe-inline'` (inline styles permitted solely for `glisse` runtime optical refraction and style sheets; **never** load remote fonts or scripts). All fonts are bundled locally into `dist/assets/` via Vite (SIL OFL 1.1):
 
 - **Sans (`--sans`):** `"Geist"` (variable `.woff2` from npm `geist`, fallback `"Proto Sans"`). Body default `15px / 1.6`; editor prose `15px / 1.75`; UI labels `12px–13px`.
+- **Serif (`--serif`):** `"Instrument Serif"` (self-hosted `web/src/fonts/InstrumentSerif-Regular.ttf`, SIL OFL 1.1). Used only for the current section title (`.paper-title`). Body, controls, and metadata stay in Geist. (User confirmed, 2026-12-01.)
 - **Mono (`--mono`):** `"Geist Mono"` (variable `.woff2` from npm `geist`, fallback `"Proto Mono"`). Used for case IDs, source IDs, version tags, hashes, and `.egress-preview`.
 - **Tabular numerals:** Apply `font-variant-numeric: tabular-nums` to counts and progress readouts (`.case-meta`).
 - **Component library (`glisse`):** Action buttons (`Button`), dropdowns (`Select`), text/date fields (`Input`), checkboxes (`Checkbox`), approval progress (`Progress`), and drawer / `SourceCard` / egress containers (`Glass variant="regular"`) use `glisse` (`0kzh/glisse`, MIT) with `--lg-fill: var(--accent-ink)` scoped to `.app-shell`. Native `<textarea>`, `<input type="file">`, and semantic row/citation links remain native HTML.
@@ -67,17 +68,19 @@ Content-Security-Policy (ADR 0011): `script-src 'self'; font-src 'self'; connect
 ## 4. Layout Shell & Breakpoints
 
 ```text
-[ .topbar (56px) ]  Brand | Case | New case ID + Create case | Report template | Status
+[ .topbar (56px) ]  Brand | Case | Status
 [ .privacy-banner ] Persistent non-HIPAA notice (never scrolled away)
-[ .case-strip ]     Case meta | Materials (Upload, Paste) | Case review (Intake, Evidence, Dimensions, Names)
-[ Optional Drawer ] Top-aligned panel (.upload-panel / .paste-panel / .evidence-panel / .dimensions-panel / .intake-panel / .names-panel)
-[ .report-grid ]    .section-rail (256px) | .section-canvas (1fr) | .review-panel (minmax(340px, 0.66fr))
+[ .report-grid ]    .section-rail (256px) | .section-canvas (1fr, warm sheet) | .review-panel
+                    Review column: Source (citations) | Case (create, template, six tools)
+                    Open tools stay inside .review-panel. They do not sit above the grid.
 ```
+
+The writing sheet (`.section-canvas`) is `#F9F5EE` (`--sheet`). The textarea, egress preview, and other clinical writing fields stay opaque `#FFFFFF`. Quiet cards use `#F7F7F5` (`--card-quiet`). Accent stays `#C42A00`. (User confirmed, 2026-12-01.)
 
 | Breakpoint | Behavior |
 | --- | --- |
-| `>= 1281px` | `.app-shell` locks to `100vh; overflow: hidden`; 3 columns scroll independently inside `.report-grid` (`.workspace` scrolls if a drawer opens). |
-| `<= 1280px` | `.app-shell` unlocks to natural page scroll; `.review-panel` drops below the editor (`grid-column: 1 / -1`). |
+| `>= 1101px` | `.app-shell` locks to `100vh; overflow: hidden`; 3 columns scroll independently inside `.report-grid` (`.workspace` scrolls if a drawer opens). The review column stays on screen, including at 1280. |
+| `<= 1100px` | `.app-shell` unlocks to natural page scroll; `.review-panel` drops below the editor (`grid-column: 1 / -1`) and stays in that scroll. The grid is content-height (`overflow: visible`), so Case tools are not clipped. |
 | `1025px–1180px` | `.topbar` stays single-row `56px` by hiding `.brand-description` and tightening picker widths. |
 | `<= 1024px` | `.report-grid` stacks vertically; `.section-rail ol` becomes a horizontal scroll-snap strip (`min-width: 148px; max-width: 210px`); `.editor-toolbar` unsticks. |
 | `<= 900px` | `.topbar` switches to `height: auto; flex-wrap: wrap` with compact `8px 12px` padding/gaps. |
