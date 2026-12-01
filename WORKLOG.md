@@ -724,3 +724,17 @@ R3-AC1、R10-AC2 中的匯出子句因 Q7 在 M1 不可行使；已證明隔離�
 ### 未解決事項
 
 - 尚未建立專案 `DESIGN.md`。
+
+---
+
+## 2026-11-30 21:41 PST — Establish `DESIGN.md`
+
+執行模型：Antigravity (agentic session)。將近三輪已實機驗證通過的桌面 Web 設計系統（色彩 token、字體與 CSP、斷點與三欄工作台規則、抽屜與 `EgressReviewPanel` 模式、對比度與視覺回歸門禁）沉澱至根目錄 `DESIGN.md`。
+
+### 變更
+
+- 新增 `DESIGN.md`：僅記錄目前已在 `web/src/App.css`、`web/src/App.tsx`、`web/src/components/` 與 `web/e2e/` 實作並驗證的規範，未改動任何執行期程式碼或承諾邊界。
+
+### 實際核驗
+
+- 純文件變更；先前已通過 `pytest` 891 passed、`bun test` 236 pass、Playwright E2E 33 passed（無程式碼變更）。
