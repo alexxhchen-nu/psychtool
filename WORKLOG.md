@@ -4,6 +4,27 @@
 
 ---
 
+## 2026-12-01 14:48 CST — 稿紙先出現已合併
+
+**執行模型**：Grok 4.7
+
+### 變更
+
+- 只補記合併結果。產品程式、三份 README 與事實句都沒有再改。
+
+### 實際核驗結果
+
+- [PR #24](https://github.com/alexxhchen-nu/psychtool/pull/24) 已合併進 `main`。
+- 合併提交 `5b56d5908af3acde44d57f1725a6659deb3f6353`，Git 時間 2026-12-01 14:45:45 -0600（America/Chicago）。
+- 標題：Show the draft first and keep case tools in the review column.
+- 本機 `git fetch origin main` 後，`origin/main` 的先端就是這筆提交。
+
+### 未解決事項
+
+- 未跑真實模型，未做 OCR。`check_design_md.py` 對 DESIGN.md 既有的非路徑反引號仍會以 exit 1 結束。
+
+---
+
 ## 2026-12-01 14:45 CST — 工作台方向 A：稿紙先出現
 
 **執行模型**：Grok 4.7
