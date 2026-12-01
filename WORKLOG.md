@@ -678,3 +678,29 @@ R3-AC1、R10-AC2 中的匯出子句因 Q7 在 M1 不可行使；已證明隔離�
 ### 未解決事項
 
 - 尚未寫入 `DESIGN.md`（若確認沿用此系統，可於下一輪沉澱）；展開抽屉面板（Upload / Paste / Evidence / Dimensions / EgressReviewPanel）尚未做同等精修。
+
+---
+
+## 2026-11-30 21:33 PST — Web Drawer & Egress Panel Polish
+
+執行模型：Antigravity (agentic session)。將同一套 Uizze/Linear 版面與層級規範套用至展開抽屜面板（Upload / Paste / Evidence / Dimensions / Intake / Identifying info）與 `EgressReviewPanel`；僅調整樣式，未更動任何後端介面、文字承諾或安全邊界。
+
+### 變更
+
+- `web/src/App.css`：
+  - 修正 `.names-panel` 預設 `align-items: end` 導致 `PasteMaterialPanel`、`EvidencePanel` 標題沉底與大片空白的版面缺陷，改為頂部對齊並由 `.names-panel > .primary-button` 單獨底部對齊。
+  - `.upload-panel` / `.paste-panel`：左側說明欄跨列固定，右側表單滿寬排列；為 `.synthetic-confirmation` 補齊暖琥珀提示框樣式；表單送出鍵改為 `justify-self: start; width: auto`，消除貼上面板主按鈕被拉寬成巨塊的問題；`.upload-result` 加上清楚的鍵值表格與成功框。
+  - `.evidence-panel`：改為全寬單欄 + 響應式雙欄證據卡片（`.evidence-list`），將 `Change category` 與 `Change source role` 整合進每張卡片底部灰底操作條，選中項加上強調左邊線。
+  - `.dimensions-panel` / `.intake-panel`：改用柔和底色卡片與計數徽章。
+  - `.egress-panel`：改為獨立灰底審閱卡片，`.egress-meta` 與 `.egress-preview` 使用白底內層區塊拉開資訊層級。
+
+### 實際核驗
+
+- `cd web && npm run build`：通過。
+- `cd web && bun test`：236 pass / 0 fail（16 檔）。
+- `cd web && PW_CHROMIUM_CHANNEL=chrome npx playwright test`：33 passed（全量通過；`contrast.e2e.ts` 135 measured / 0 failures / min 3.54:1；`visual.e2e.ts` 1440 0.85%、1280 1.07%、1024 1.79%）。
+- 實機截圖核驗：已於 1440×900 比對 Upload、Paste、Evidence、EgressReviewPanel 修改前後截圖。
+
+### 未解決事項
+
+- 尚未建立專案 `DESIGN.md`（若確認沿用此設計系統，可於下一輪沉澱）。
