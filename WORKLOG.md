@@ -704,3 +704,23 @@ R3-AC1、R10-AC2 中的匯出子句因 Q7 在 M1 不可行使；已證明隔離�
 ### 未解決事項
 
 - 尚未建立專案 `DESIGN.md`（若確認沿用此設計系統，可於下一輪沉澱）。
+
+---
+
+## 2026-11-30 21:40 PST — Narrow Viewport (1024px / 720px) Inspection & Polish
+
+執行模型：Antigravity (agentic session)。於 `1024×768` 與 `720×900` 實機截圖並量測水平溢出（全數 `scrollWidth === innerWidth`，0 溢出），微調窄屏頂欄與橫排章節列表間距。
+
+### 變更
+
+- `web/src/App.css`：`<= 1024px` 橫排 `.section-rail ol` 改為 `gap: 6px` 與彈性項目寬度（`min-width: 148px; max-width: 210px`），提升多章節掃描密度；`<= 900px` 壓縮 `.topbar` 與 `.topbar-controls` 折行間距。
+
+### 實際核驗
+
+- `cd web && npm run build`：通過。
+- `cd web && PW_CHROMIUM_CHANNEL=chrome npx playwright test e2e/contrast.e2e.ts e2e/visual.e2e.ts e2e/workspace.e2e.ts`：4 passed（`contrast.e2e.ts` 201 measured / 0 failures / min 3.54:1；`visual.e2e.ts` 1440 0.85%、1280 1.07%、1024 1.79%）。
+- 1024px / 720px 溢位檢查：`1024-base`、`1024-upload`、`720-base`、`720-evidence`、`720-egress` 全數 0 水平溢出。
+
+### 未解決事項
+
+- 尚未建立專案 `DESIGN.md`。
