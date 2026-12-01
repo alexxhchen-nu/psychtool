@@ -408,7 +408,7 @@ def test_schema_v7_to_v8_does_not_invent_sentences(tmp_path):
     store = SqliteStore(path)
     connection = store._connect()
     assert connection.execute("PRAGMA user_version").fetchone()[0] == _SCHEMA_VERSION
-    assert _SCHEMA_VERSION == 8
+    assert _SCHEMA_VERSION == 9
     tables = {
         row[0]
         for row in connection.execute(

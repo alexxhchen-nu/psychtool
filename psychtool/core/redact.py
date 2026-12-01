@@ -105,30 +105,44 @@ def _name_regex(known_names: tuple[str, ...]) -> re.Pattern[str] | None:
     return re.compile(rf"\b(?:{names})\b", re.IGNORECASE)
 
 
-def redact_text(text: str, *, known_names: tuple[str, ...] = ()) -> tuple[str, dict[str, str]]:
-    """Replace identifiers with ``[[KIND_n]]`` tokens; return (text, token_map)."""
+def redact_parts(
+    parts: list[str], *, known_names: tuple[str, ...] = ()
+) -> tuple[list[str], dict[str, str]]:
+    """Redact each string with one shared token counter.
+
+    One map covers every part, so a later part cannot reuse a token number
+    already assigned in an earlier part. A single string goes through
+    :func:`redact_text`, which is this function with one part.
+    """
     token_map: dict[str, str] = {}
     counter = {"n": 0}
-    redacted = text
-
     name_re = _name_regex(known_names)
-    if name_re is not None:
-        def _name_repl(match: re.Match[str]) -> str:
-            token = f"[[NAME_{counter['n']}]]"
-            counter["n"] += 1
-            token_map[token] = match.group(0)
-            return token
-        redacted = name_re.sub(_name_repl, redacted)
 
-    for kind, pattern in _COMPILED:
-        def _repl(match: re.Match[str], kind: str = kind) -> str:
-            token = f"[[{kind.upper()}_{counter['n']}]]"
-            counter["n"] += 1
-            token_map[token] = match.group(0)
-            return token
-        redacted = pattern.sub(_repl, redacted)
+    def _apply(text: str) -> str:
+        redacted = text
+        if name_re is not None:
+            def _name_repl(match: re.Match[str]) -> str:
+                token = f"[[NAME_{counter['n']}]]"
+                counter["n"] += 1
+                token_map[token] = match.group(0)
+                return token
+            redacted = name_re.sub(_name_repl, redacted)
+        for kind, pattern in _COMPILED:
+            def _repl(match: re.Match[str], kind: str = kind) -> str:
+                token = f"[[{kind.upper()}_{counter['n']}]]"
+                counter["n"] += 1
+                token_map[token] = match.group(0)
+                return token
+            redacted = pattern.sub(_repl, redacted)
+        return redacted
 
-    return redacted, token_map
+    return [_apply(part) for part in parts], token_map
+
+
+def redact_text(text: str, *, known_names: tuple[str, ...] = ()) -> tuple[str, dict[str, str]]:
+    """Replace identifiers with ``[[KIND_n]]`` tokens; return (text, token_map)."""
+    redacted, token_map = redact_parts([text], known_names=known_names)
+    return redacted[0], token_map
 
 
 def restore_text(text: str, token_map: dict[str, str]) -> str:

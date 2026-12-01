@@ -1,7 +1,9 @@
 """Real HTTP transport for the gateway (stdlib only, OpenAI-compatible).
 
-Only used after the gateway has validated an approved request; the gateway
-refuses non-local endpoints under ``real`` before this transport is reached.
+Only used after the gateway has validated an approved request. The gateway
+refuses a non-local endpoint for this transport under both ``synthetic`` and
+``real`` before this function is reached. ``real`` also refuses non-local
+endpoints on every other transport. Vertex is a separate transport (ADR 0022).
 """
 
 from __future__ import annotations

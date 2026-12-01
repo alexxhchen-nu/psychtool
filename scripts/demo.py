@@ -3,8 +3,10 @@
 用法：
     python scripts/demo.py
 
-模型默认 linksub deepseek-v4-pro（OpenAI 兼容）；密钥从环境变量 PSYCHTOOL_API_KEY
-读取（api_key 不入库）。全程只处理合成材料。
+模型起草没有默认第三方端点。只有显式的本机 ``PSYCHTOOL_BASE_URL``
+（例如 ``http://127.0.0.1:11434/v1``）才会被 http 传输接受；未设置或非本机时
+脚本失败退出，不会送出。密钥从环境变量 ``PSYCHTOOL_API_KEY`` 读取（api_key
+不入库）。全程只处理合成材料。这不是 HIPAA 合规证明。
 """
 
 from __future__ import annotations
@@ -19,6 +21,7 @@ from psychtool.core.claims import add_claim, list_claims
 from psychtool.core.draft import generate_draft
 from psychtool.core.review import review_summary
 from psychtool.config import Config
+from psychtool.gateway.client import NetworkForbiddenError, _is_local
 from psychtool.gateway.http import http_transport
 from psychtool.gateway.orchestrator import EgressOrchestrator, SyntheticApproval
 
@@ -28,12 +31,14 @@ def main() -> None:
     parser.add_argument("--synthetic-auto", action="store_true")
     parser.add_argument("--approval-reason")
     args = parser.parse_args()
-    # 模型配置：优先环境变量，缺省 linksub
+    # No third-party default. An unset base URL must not become a remote send.
+    explicit_base = os.environ.get("PSYCHTOOL_BASE_URL", "").strip()
     cfg = Config(
-        base_url=os.environ.get("PSYCHTOOL_BASE_URL", "https://linksub.fun/v1"),
-        model=os.environ.get("PSYCHTOOL_MODEL", "deepseek-v4-pro"),
+        base_url=explicit_base,
+        model=os.environ.get("PSYCHTOOL_MODEL", ""),
         data_tier="synthetic",
         api_key=os.environ.get("PSYCHTOOL_API_KEY"),
+        transport="http" if explicit_base else "fake",
     )
     can_generate = bool(
         cfg.api_key
@@ -71,21 +76,28 @@ def main() -> None:
     # 3. 审阅：矛盾保留
     print("✅ 3. 审阅（矛盾）：", review_summary(ws)["conflicts"], "\n")
 
-    # 4. 真实模型起草 + 来源索引
+    # 4. 模型起草 + 来源索引。非本机 http 在网关被拒绝，这里改为失败退出。
+    if can_generate and not _is_local(explicit_base):
+        print("⚠  http 传输拒绝非本机端点。请显式设置本机 PSYCHTOOL_BASE_URL，已停止模型起草。")
+        raise SystemExit(1)
     if can_generate:
         runner = EgressOrchestrator(
             config=cfg,
             approval=SyntheticApproval(reason=args.approval_reason),
             transport=http_transport,
         )
-        draft = generate_draft(
-            ws,
-            draft_id="d1",
-            claim_ids=["A-F1", "A-F3"],
-            instructions="写一段背景段落，保留归属与矛盾，缺失标未知",
-            runner=runner,
-        )
-        print("✅ 4. 真实模型起草：")
+        try:
+            draft = generate_draft(
+                ws,
+                draft_id="d1",
+                claim_ids=["A-F1", "A-F3"],
+                instructions="写一段背景段落，保留归属与矛盾，缺失标未知",
+                runner=runner,
+            )
+        except NetworkForbiddenError:
+            print("⚠  http 传输拒绝非本机端点。请显式设置本机 PSYCHTOOL_BASE_URL，已停止模型起草。")
+            raise SystemExit(1) from None
+        print("✅ 4. 模型起草：")
         print("   " + draft.text.replace("\n", "\n   ") + "\n")
         print("   ## 来源索引")
         for c in draft.citations:

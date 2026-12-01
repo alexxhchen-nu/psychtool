@@ -31,7 +31,7 @@ from psychtool.core.protected import (
     filter_protected_passages as _filter_protected_passages,
     find_protected,
 )
-from psychtool.core.redact import find_identifiers, redact_text
+from psychtool.core.redact import find_identifiers, redact_parts, redact_text
 from psychtool.core.workspace import Material, Passage, get_known_names, import_material, split_dimension_lines, split_passages
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -152,16 +152,18 @@ def import_upload(target: UploadTarget, *, filename: str, data: bytes,
         # blocked passages may leak into the response (ADR 0013).
         kept_text = "\n\n".join(passage.text for passage in passages)
         findings = find_identifiers(kept_text, known_names=names)
-        safe_title, _ = redact_text(title, known_names=names)
-        safe_provider, _ = redact_text(provider, known_names=names)
-        safe_date, _ = redact_text(date, known_names=names)
-        # Redact only the passages that survived the screen; blocked text is
-        # never stored, so it is never redacted for storage either.
-        safe_passages = [
-            Passage(id=passage.id, text=redact_text(passage.text, known_names=names)[0])
-            for passage in passages
-        ]
-        if not safe_passages:
+        # One shared map so a date in the metadata and a date in the body
+        # cannot claim the same token. The material rows keep the original
+        # source text (the JSON workspace already keeps original passages, and
+        # verbatim quotes are slices of that text). The map stays in the case
+        # database only. The audit digest covers the redacted passages, not
+        # the originals and not the map.
+        redacted_parts, token_map = redact_parts(
+            [title, provider, date, *[passage.text for passage in passages]],
+            known_names=names,
+        )
+        audit_text = "\n\n".join(redacted_parts[3:])
+        if not passages:
             # All-blocked: no material row, but the block itself is audited
             # (its own transaction, ADR 0011/0013).
             target.append_audit(
@@ -174,9 +176,10 @@ def import_upload(target: UploadTarget, *, filename: str, data: bytes,
             )
             raise ProtectedContentError(PROTECTED_CONTENT_REASON)
         material = target.import_material(
-            material_id=material_id, title=safe_title, provider=safe_provider,
-            date=safe_date, passages=safe_passages,
+            material_id=material_id, title=title, provider=provider,
+            date=date, passages=list(passages),
             blocked_count=blocked_count, blocked_hash=blocked_hash, kind=kind,
+            token_map=token_map, audit_text=audit_text,
         )
         return material, [{"category": hit["category"], "label": hit["label"]}
                           for hit in findings], blocked_count

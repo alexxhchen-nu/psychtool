@@ -111,7 +111,27 @@ def _validate_approved_state(request: EgressRequest) -> None:
         raise EgressStateError("egress request approval is invalid")
 
 
-def _validate_routing(request: EgressRequest, config: Config) -> None:
+def _transport_is_http(transport: Callable, config: Config) -> bool:
+    """True when this send would use the OpenAI-compatible HTTP transport.
+
+    ``config.transport == "http"`` covers the server and CLI, including a
+    monkeypatched callable. The function identity covers callers that pass
+    :func:`psychtool.gateway.http.http_transport` while leaving the config
+    transport at its default.
+    """
+    if config.transport == "http":
+        return True
+    return (
+        getattr(transport, "__module__", None) == "psychtool.gateway.http"
+        and getattr(transport, "__name__", None) == "http_transport"
+    )
+
+
+def _validate_routing(
+    request: EgressRequest,
+    config: Config,
+    transport: Callable[[Config, dict], str],
+) -> None:
     if (
         config.model != request.envelope.model
         or config.base_url != request.provider_base_url
@@ -120,9 +140,24 @@ def _validate_routing(request: EgressRequest, config: Config) -> None:
         raise EgressStateError("egress request configuration does not match approval")
     if not secrets.compare_digest(canonical_hash(request), request.content_hash):
         raise EgressStateError("egress request content hash does not match approval")
+    # ``real`` refuses every non-local endpoint, on every transport
+    # (ADR 0003 / ADR 0022). This check is not relaxed.
     if request.data_tier == "real" and not _is_local(request.provider_base_url):
         raise NetworkForbiddenError(
             "network egress forbidden under data_tier='real'; refusing non-local endpoint"
+        )
+    # Synthetic HTTP is local-only as well. ADR 0003 allows an approved
+    # synthetic network call, and ADR 0022 names Vertex — a different
+    # transport — as the only supported non-local cloud path. Neither ADR
+    # authorizes this HTTP transport to leave the machine. A fake or spy
+    # transport is not HTTP and is not refused here.
+    if (
+        request.data_tier == "synthetic"
+        and not _is_local(request.provider_base_url)
+        and _transport_is_http(transport, config)
+    ):
+        raise NetworkForbiddenError(
+            "network egress forbidden for the http transport; refusing non-local endpoint"
         )
 
 
@@ -151,7 +186,7 @@ def send_approved(
             except EgressStaleError:
                 _invalidate_request_locked(store, request_id)
                 raise
-            _validate_routing(request, config)
+            _validate_routing(request, config, transport)
 
             phase = "transport"
             response = transport(config, request.envelope.model_dump())
