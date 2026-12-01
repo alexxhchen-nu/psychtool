@@ -1,8 +1,8 @@
 # psychtool — Session Handoff (`HANDOFF.md`)
 
-- **Updated:** 2026-12-01 07:47 PST
-- **Repository / Branch:** `alexxhchen-nu/psychtool` (`main`, HEAD `67fde15`)
-- **Scope Completed:** Desktop Web UI polish, `DESIGN.md`, self-hosted `geist` typography, and full migration of all web controls & drawer surfaces to `0kzh/glisse` (`glisse@^1.0.2`).
+- **Updated:** 2026-12-01 08:32 PST
+- **Repository / Branch:** `alexxhchen-nu/psychtool` (`main` at `e2b123d`, this handoff). The UI checks below were run on `67fde15`.
+- **Scope Completed:** Desktop Web UI polish, `DESIGN.md`, self-hosted `geist` typography, and full migration of all web controls & drawer surfaces to `0kzh/glisse` (`glisse@^1.0.1`).
 
 ---
 
@@ -15,7 +15,7 @@
 | `69cb53c` | Refined `1024px` and `720px` narrow-viewport section rail and topbar spacing. |
 | `590167c` | Added [`DESIGN.md`](DESIGN.md) codifying tokens, breakpoints, component patterns, and test guardrails. |
 | `8d48d76` | Added self-hosted `geist@^1.9.2` (`Geist` + `Geist Mono` variable `.woff2`) bundled locally via Vite. |
-| `cb4ae82` | Installed `glisse@^1.0.2` (MIT), updated CSP `style-src` to `'self' 'unsafe-inline'` (see [`docs/adr/0011-local-security-baseline-and-audit-log.md`](docs/adr/0011-local-security-baseline-and-audit-log.md)), and upgraded core chrome & `SourceCard` to Glisse. |
+| `cb4ae82` | Installed `glisse@^1.0.1` (MIT), updated CSP `style-src` to `'self' 'unsafe-inline'` (see [`docs/adr/0011-local-security-baseline-and-audit-log.md`](docs/adr/0011-local-security-baseline-and-audit-log.md)), and upgraded core chrome & `SourceCard` to Glisse. |
 | `67fde15` | Completed full Glisse migration across `web/src/App.tsx` and all `web/src/components/*` (`Glass`, `Button`, `Select`, `Input`, `Checkbox`, `Progress`), unified `--lg-fill: var(--accent-ink)` on `.app-shell`, fixed topbar `<Select>` chevron padding, and resolved Glisse idle GPU pre-warm (`liftAhead`) contrast interference. |
 
 ### Native HTML Intentionally Retained
@@ -57,7 +57,7 @@
 - Prototype is **not HIPAA compliant** and not connected to a real clinical model; keep `.privacy-banner` permanently visible outside the scroll container.
 - Never add an Export button or menu entry (Q7, enforced by `web/tests/export-ui.test.ts` and `web/e2e/workspace.e2e.ts`).
 - Keep **Prepare / Approve / Send** strictly separate in `EgressReviewPanel`, and enforce **one enabled `.primary-button` at a time** in `.section-canvas` (`web/e2e/section-edit.e2e.ts`).
-- `SourceCard` stays parallel in the right column — never a modal overlay, never fabricating page numbers.
+- `SourceCard` sits beside the editor above 1280px and spans the full width under the editor at 1280px and below. It is never a modal overlay and never fabricates page numbers.
 
 ---
 

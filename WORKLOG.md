@@ -829,3 +829,26 @@ R3-AC1、R10-AC2 中的匯出子句因 Q7 在 M1 不可行使；已證明隔離�
 ## 2026-12-01 07:47 PST — Create `HANDOFF.md`
 
 執行模型：Antigravity (agentic session)。依使用者要求建立專案交接文件 [`HANDOFF.md`](HANDOFF.md)，彙整近期桌面工作台 UI 打磨、`DESIGN.md`、`geist` 本地字體與全量 `glisse` 切換的提交紀錄（至 `67fde15`）、實測數據、工具鏈注意事項、合規護欄與後續建議。
+
+---
+
+## 2026-12-01 10:32 CST — Correct three facts in HANDOFF.md
+
+**執行模型**：Grok 4.7（ce-doc-review）
+
+### 變更
+
+- 頁首不再把 `67fde15` 寫成目前 `HEAD`。UI 檢查仍標在 `67fde15`；本文件所在的 `main` 尖端是 `e2b123d`。
+- `glisse` 版本改為與 `web/package.json` 一致的 `^1.0.1`（範圍行與 `cb4ae82` 列）。
+- 來源卡護欄改為：寬於 1280px 時在編輯器右側，1280px 及以下時改到編輯器下方全寬；仍不得做成彈窗，也不得編造頁碼。
+
+### 實際核驗
+
+- `git rev-parse --short HEAD` 為 `e2b123d`，且 `67fde15` 是其祖先。
+- `web/package.json` 的 `glisse` 為 `^1.0.1`。
+- `web/src/App.css` 在 `max-width: 1280px` 讓來源卡欄跨整列，放到編輯器下方。
+- 未重跑測試。`cd web && bun install --frozen-lockfile` 以失敗結束（lockfile 與 `package.json` 不一致：`geist` 已加入）。此結果只用來核對交接文件，沒有改 lockfile。
+
+### 未解決事項
+
+- 安裝說明、第 5 節後續工作、深色模式與隱私橫幅是否改寫，仍等這次文件審閱的確認，尚未寫入。
