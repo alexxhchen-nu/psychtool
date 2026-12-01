@@ -20,11 +20,11 @@ psychtool 是一個幫助個人寫報告的臨床寫作工作區，目標使用�
   <img src="./assets/readme/sec-02-current-state.svg" width="100%" alt="02 · 当前状态 / CURRENT STATE">
 </p>
 
-**核心應用程式已實作並可執行**：`psychtool` 命令列（`init` / `import` / `claims` / `draft` / `review` / `export` / `eval` / `judge` / `dash`）+ textual 儀表板 + 彩色啟動橫幅，**66 項自動化測試通過**。**真實模型已接入**（linksub `deepseek-v4-pro`，OpenAI 相容端點）並跑通真實 `eval`：單步生成乾淨（無編造、無跨案泄漏、無矛盾化解），樸素分步基線被硬門檻捕獲跨案引用；桌面/網頁介面與 PDF/OCR 匯入延後（見 ADR 0001、ticket 12）。
+**核心應用程式已實作並可執行**：`psychtool` 命令列（`init` / `import` / `claims` / `draft` / `review` / `export` / `eval` / `judge` / `dash`）、textual 儀表板、彩色啟動橫幅，以及本機 Web 工作台（建案、`.txt`／`.md` 上傳與貼上、egress）。預設是離線 FakeTransport（`PSYCHTOOL_PROFILE=fake`）。`http` 與 `vertex` 必須明確選擇才會連網。倉庫內沒有可複核的真實模型評測紀錄，因此不寫「無編造」或「無跨案洩漏」這類結論。測試是否通過以 CI 的 pytest、`bun test` 與 e2e 為準，這裡不記載未在本次核對的通過數。伺服器端 PDF／掃描件匯入仍未實作（ADR 0012、ticket 12）。
 
-本儲存庫包含：需求與邊界、官方隱私來源研究、實證證據矩陣、開發規格與實現票、兩組原創合成訓練素材，以及上述可執行的 CLI 應用程式。詳細研究文件以簡體中文為主。
+本儲存庫包含：需求與邊界、官方隱私來源研究、實證證據矩陣、開發規格與實現票、兩組原創合成訓練素材，以及上述可執行的 CLI 與本機 Web 工作台。詳細研究文件以簡體中文為主。
 
-**瀏覽器應用程式（本地原型）。** 除 CLI 外，本儲存庫另含本機瀏覽器原型：建立合成個案、貼上合成文字（規則式擷取候選陳述）、人工核准後經閘道送出生成請求、把產出存為段落，重新整理後仍在。**預設使用離線 FakeTransport（`PSYCHTOOL_PROFILE=fake`），不連網、不需 API 金鑰**；Vertex AI Gemini 僅在明確選擇 `vertex` 檔時使用，Google AI Studio 路徑一律拒絕；`http` 僅供本機 OpenAI 相容端點。`real` 檔拒絕非本機出網，且沒有 BAA 開關可放行。原型**尚未符合 HIPAA**，頁面常駐橫幅亦如此提示；僅用合成資料。
+**瀏覽器應用程式（本地原型）。** 除 CLI 外，本儲存庫另含本機瀏覽器原型：建立合成個案、貼上合成文字（規則式擷取候選陳述）、人工核准後經閘道送出生成請求、把產出存為段落，重新整理後仍在。**預設使用離線 FakeTransport（`PSYCHTOOL_PROFILE=fake`），不連網、不需 API 金鑰**。Vertex AI Gemini 僅在明確選擇 `vertex` 檔時使用；Google AI Studio 路徑一律拒絕。`http` 是須明確開啟的 OpenAI 相容傳輸：只有 `data_tier=real` 時才拒絕非本機端點。`real` 檔會強制 `data_tier=real`，且沒有 BAA 開關可放行雲端出網。`scripts/demo.py` 在未設定環境變數時，把端點預設為 `https://linksub.fun/v1`、模型 `deepseek-v4-pro`，資料檔為 synthetic；只有同時具備 `PSYCHTOOL_API_KEY`、`--synthetic-auto` 與非空 `--approval-reason` 時，該腳本才會送出合成材料。那是腳本預設值，不是產品預設傳輸，也不是已存檔的評測結果。原型**尚未符合 HIPAA**，頁面常駐橫幅亦如此提示；僅用合成資料。
 
 材料上傳（ADR 0012）：M1 僅接受 `.txt`／`.md`（UTF-8，上限 10 MiB）；掃描檔與圖片會得到固定說明（伺服器端無 OCR）；首次上傳前每個案需勾選確認一次「僅用合成或已另行核准的材料」。保護性測驗內容阻擋（ADR 0013）：疑似測驗原題、常模或計分規則的段落在任何寫入前被扣留（永不入庫、永不送入模型；稽核只記計數與雜湊；檢查器失敗時整筆拒絕），M1 無釋放管道。
 證據檢視（ADR 0014）：Evidence 面板即時列出個案材料中逐字擷取的完整句子（含來源材料、版本與段落），點擊可核對原文出處；這是核對用的清單而非結論，永不自動寫入報告。
@@ -108,7 +108,7 @@ uv run --extra dev python scripts/spotcheck.py
 </p>
 
 - 目前素材皆為合成、公開來源或開發者筆記，不含真實患者資料。
-- 個案隔離、日誌、暫存檔、備份、網路請求與匯出副本都是**待實作並待驗證**的邊界。
+- 伺服器／瀏覽器路徑已在程式中落實個案隔離（SQLite 複合主鍵與外鍵）、僅附加的稽核日誌，以及模型請求的出網門禁。這些控制不是 HIPAA 合規證明。暫存檔、備份與匯出副本仍是**待實作並待驗證**的邊界。Web 沒有報告匯出入口（瀏覽器匯出屬 M2）；CLI `export` 只作用於 JSON 工作區。
 - 本地執行、加密或某項工具通過檢查，均不能單獨證明 HIPAA 合規性。來源核查見 [references/privacy-research.md](references/privacy-research.md)，不構成法律意見。
 - DSM 優先經學校授權入口人工查閱；APA 與 Pearson 的條款對 AI 使用有限制，閱讀權限不等於應用程式入庫權限。
 
@@ -117,9 +117,9 @@ uv run --extra dev python scripts/spotcheck.py
   <img src="./assets/readme/sec-07-next-steps.svg" width="100%" alt="07 · 下一步 / NEXT STEPS">
 </p>
 
-1. 在真實模型上跑 `judge`（逐陳述語義支持率，獨立 judge 槽位）。
-2. 為學生做圖形介面（桌面/網頁，ADR 0001 延後項）。
-3. PDF/掃描件匯入（本地 Indra OCR，見 [references/ocr-tooling.md](references/ocr-tooling.md)、ticket 12）。
+1. 在真實模型上跑 `judge`（逐陳述語義支持率，獨立 judge 槽位），並把可複核紀錄留在倉庫內。目前沒有這份紀錄。
+2. 瀏覽器報告匯出（M2；M1 的 Web 沒有匯出入口）。
+3. 伺服器端 PDF／掃描件匯入（本地 Indra OCR，見 [references/ocr-tooling.md](references/ocr-tooling.md)、ticket 12）。Web 路徑目前拒絕這些副檔名，且不執行 OCR。
 4. 通過評測後再評估是否導入 Harness² 最佳化工作流程，以及是否接入經許可的文獻資源。
 
 <div id="limitations"></div>

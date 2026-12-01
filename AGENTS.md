@@ -4,7 +4,7 @@
 
 ## 仓库性质
 
-核心应用已实现并可运行（`psychtool` CLI + textual 仪表盘 + 启动横幅，66 测试通过）；尚未接入真实模型、未跑真实评测。任何文档不得把设计目标写成已实现能力，不得声称 HIPAA 合规、临床有效性或模型性能结论。
+核心应用已实现并可运行：`psychtool` CLI、textual 仪表盘、启动横幅，以及本地 Web 工作台（建案、`.txt`／`.md`、egress）。默认 `PSYCHTOOL_PROFILE=fake`（离线 FakeTransport）。`http` 与 `vertex` 须显式选择；只有 `data_tier=real` 时拒绝非本机端点。`scripts/demo.py` 在未设环境变量时的默认端点是 `https://linksub.fun/v1`（模型 `deepseek-v4-pro`，`data_tier=synthetic`），这不是已存档的评测。仓库内没有可复核的真实模型评测记录。文档不写未当次核验的测试通过数。任何文档不得把设计目标写成已实现能力，不得声称 HIPAA 合规、临床有效性或模型性能结论。
 
 ## README 维护规则
 

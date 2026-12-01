@@ -20,11 +20,11 @@ Psychological assessment reports, clinical case reports, progress notes, and aca
   <img src="./assets/readme/sec-02-current-state.svg" width="100%" alt="02 · 当前状态 / CURRENT STATE">
 </p>
 
-**The core application is implemented and runnable**: the `psychtool` CLI (`init` / `import` / `claims` / `draft` / `review` / `export` / `eval` / `judge` / `dash`) plus a textual dashboard and a colorful startup banner, with **66 automated tests passing**. **A real model is wired in** (linksub `deepseek-v4-pro`, OpenAI-compatible endpoint) and a real `eval` has run: single-step generation is clean (no fabrication, no cross-case leakage, no conflict resolution), while the naive staged baseline was caught by a hard gate leaking a cross-case reference; the desktop/web UI and PDF/OCR import are deferred (ADR 0001, ticket 12).
+**The core application is implemented and runnable**: the `psychtool` CLI (`init` / `import` / `claims` / `draft` / `review` / `export` / `eval` / `judge` / `dash`), a textual dashboard, a colorful startup banner, and a local web workbench (create a case, upload or paste `.txt` / `.md`, egress). The default is the offline FakeTransport (`PSYCHTOOL_PROFILE=fake`). `http` and `vertex` open a network connection only when chosen explicitly. The repository has no reviewable record of a real-model evaluation, so it does not state conclusions such as “no fabrication” or “no cross-case leakage.” Whether tests pass is defined by CI (`pytest`, `bun test`, and e2e); this page does not cite a pass count that was not checked for this change. Server-side PDF/scan import is still unimplemented (ADR 0012, ticket 12).
 
-The repository holds requirements and boundaries, official privacy-source research, empirical evidence matrices, development specs and tickets, two sets of original synthetic training materials, and the runnable CLI application above. Detailed research documents are primarily in Simplified Chinese.
+The repository holds requirements and boundaries, official privacy-source research, empirical evidence matrices, development specs and tickets, two sets of original synthetic training materials, and the runnable CLI and local web workbench above. Detailed research documents are primarily in Simplified Chinese.
 
-**Browser application (local prototype).** In addition to the CLI, the repository contains a local browser prototype: create a synthetic case, paste synthetic text (rule-based candidate extraction), approve generation requests through the egress gateway, save the output as a section, and find it again after reload. **It uses the offline FakeTransport (`PSYCHTOOL_PROFILE=fake`) by default — no network, no API key.** Vertex AI Gemini is used only when the `vertex` profile is chosen explicitly; the Google AI Studio path is always refused. `http` is for local OpenAI-compatible endpoints. The `real` profile refuses non-local egress, and there is no BAA flag that can enable it. The prototype is **not HIPAA compliant**, as the persistent in-page banner states; use synthetic data only.
+**Browser application (local prototype).** In addition to the CLI, the repository contains a local browser prototype: create a synthetic case, paste synthetic text (rule-based candidate extraction), approve generation requests through the egress gateway, save the output as a section, and find it again after reload. **It uses the offline FakeTransport (`PSYCHTOOL_PROFILE=fake`) by default — no network, no API key.** Vertex AI Gemini is used only when the `vertex` profile is chosen explicitly; the Google AI Studio path is always refused. `http` is an opt-in OpenAI-compatible transport: it refuses a non-local endpoint only when `data_tier=real`. The `real` profile forces `data_tier=real`, and there is no BAA flag that can allow cloud egress. When its environment variables are unset, `scripts/demo.py` defaults the endpoint to `https://linksub.fun/v1` and the model to `deepseek-v4-pro`, with `data_tier=synthetic`; it sends synthetic material only when `PSYCHTOOL_API_KEY`, `--synthetic-auto`, and a non-empty `--approval-reason` are all present. That is a script default, not the product’s default transport, and not an archived evaluation result. The prototype is **not HIPAA compliant**, as the persistent in-page banner states; use synthetic data only.
 
 Material upload (ADR 0012): M1 accepts only `.txt` / `.md` (UTF-8, up to 10 MiB); scans and images get a fixed explanation (no OCR on the server); before the first upload, each case requires a one-time confirmation that only synthetic or separately approved materials are used. Protected test content blocking (ADR 0013): paragraphs that look like test items, norms or scoring rules are held back before any write (never stored, never sent to the model; the audit log records only a count and a hash; a checker failure rejects the whole upload), with no release path in M1.
 Evidence view (ADR 0014): the Evidence panel lists, on demand, full sentences extracted verbatim from the case's materials (with source material, version and paragraph); clicking an item shows the exact location in the source text. This is a checklist for the clinician's review, not a conclusion, and it is never written into the report automatically.
@@ -86,7 +86,7 @@ Implemented (CLI command surface):
 - **Synthetic training cases.** [fixtures/adolescent-background.json](fixtures/adolescent-background.json) contains **2 original synthetic cases** with paragraph-level source locators for traceability and case-isolation checks.
 - **Source-fidelity variants.** [fixtures/source-fidelity-variants.json](fixtures/source-fidelity-variants.json) holds **3 paired variants** (missing-vs-negation, third-person attribution, concision–omission) with expected behavior.
 
-The literature informs design judgments; it does not demonstrate that this project reduces errors or saves time. No model output has been evaluated yet.
+The literature informs design judgments; it does not demonstrate that this project reduces errors or saves time. There is no model-output performance conclusion on record.
 
 <div id="reading-order"></div>
 <p align="center">
@@ -108,7 +108,7 @@ More entry points: [HHS source ledger](references/hhs-sources.md) · [Skills and
 </p>
 
 - All current materials are synthetic, publicly sourced, or developer notes; no real patient data is included.
-- Case isolation, logs, temp files, backups, network calls, and exported copies are all **boundaries to implement and verify**.
+- The server/browser path implements case isolation (SQLite composite keys and foreign keys), an append-only audit log, and an egress gate for model requests. These controls are not proof of HIPAA compliance. Temp files, backups, and exported copies remain **boundaries to implement and verify**. The web UI has no report-export control (browser export is M2); CLI `export` applies only to JSON workspaces.
 - Local execution, encryption, or a passing tool check alone does not establish HIPAA compliance. Source review: [references/privacy-research.md](references/privacy-research.md); not legal advice.
 - DSM access should go through authorized library entry points; APA and Pearson terms restrict AI use — reading access does not grant app ingestion rights. .
 
@@ -117,9 +117,9 @@ More entry points: [HHS source ledger](references/hhs-sources.md) · [Skills and
   <img src="./assets/readme/sec-07-next-steps.svg" width="100%" alt="07 · 下一步 / NEXT STEPS">
 </p>
 
-1. Run `judge` (per-claim semantic support, separate judge slot) against the real model.
-2. Build the student-facing UI (desktop/web, deferred per ADR 0001).
-3. PDF/scan import (local Indra OCR, see [references/ocr-tooling.md](references/ocr-tooling.md), ticket 12).
+1. Run `judge` (per-claim semantic support, separate judge slot) against a real model, and keep a reviewable record in the repository. No such record exists now.
+2. Browser report export (M2; the M1 web UI has no export control).
+3. Server-side PDF/scan import (local Indra OCR, see [references/ocr-tooling.md](references/ocr-tooling.md), ticket 12). The web path currently rejects those suffixes and does not run OCR.
 4. Only after evaluation passes, assess whether to adopt Harness² for workflow optimization and whether to ingest licensed reference materials.
 
 <div id="limitations"></div>

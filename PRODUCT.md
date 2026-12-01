@@ -22,7 +22,7 @@ psychtool 是来源可追溯、人工审阅优先的写作工作台，而不是�
 
 ## Operating Context
 
-现有 Web 应用为 React 19 + TypeScript + Vite，连接 FastAPI 后端。CLI 与 Textual 界面仍存在。Web 的主流程为：材料上传 → 来源陈述复核 → 选择章节来源 → 准备请求 → 审阅实际脱敏输入、目的地、来源版本与指纹 → 单独批准 → 单次发送 → 编辑结果 → 显式保存和章节审批。
+现有 Web 应用为 React 19 + TypeScript + Vite，连接 FastAPI 后端。CLI 与 Textual 界面仍存在。Web 的主流程为：建立个案 → 上传或粘贴 `.txt`／`.md` → 来源陈述复核 → 选择章节来源 → 准备请求 → 审阅实际脱敏输入、目的地、来源版本与指纹 → 单独批准 → 单次发送 → 编辑结果 → 显式保存和章节审批。
 
 用户于 2026-11-09 明确选择英文产品界面；与开发助手的交流使用中文。英文界面不代表模型正文语言被强制设为英文。中文界面和语言切换尚未列入本轮范围。
 
@@ -30,15 +30,15 @@ psychtool 是来源可追溯、人工审阅优先的写作工作台，而不是�
 
 ## Capabilities and Constraints
 
-- 已实现上传入口、来源候选接受、章节编辑保存，以及 staged request 的 prepare/approve/send/recovery。
-- Web 上传支持 TXT、Markdown、PDF、PNG、JPEG，最大 10 MiB。PDF 和图片依赖服务器端 OCR；真实 OCR 质量未验证。
+- 已实现个案创建、`.txt`／`.md` 上传与粘贴、来源候选接受、章节编辑保存，以及 staged request 的 prepare/approve/send/recovery。
+- Web／服务器上传只接受 UTF-8 的 `.txt` 与 `.md`，最大 10 MiB。`.pdf`、`.png`、`.jpg`、`.jpeg` 得到固定说明并被拒绝；这条路径不运行 OCR。CLI 的 `parse_upload` 会尝试本地 Indra，未安装时失败，且不是 Web 能力。
 - 用户输入与文件会到达 psychtool Web 服务；不得声称数据从不离开浏览器或设备。
 - 模型请求必须使用服务器提供的实际预览与 exact content hash；批准不自动发送。
 - 生成结果只进入未保存草稿；不得继承旧正文的批准状态。
 - 投递不确定或输出被拦截时，不提供同请求重发。恢复已发送请求不能恢复模型正文。
 - 当前开发与验收仅使用合成、公开或开发者材料。自动标识符检测、token 替换或本地运行均不是 HIPAA 合规证明。
 - 身份认证/RBAC、真实督导身份核验、供应商与 BAA 审查、部署审批、模型质量评测和 send-lock 人工恢复仍未完成。
-- 个案创建和报告导出不属于当前 Web 已实现能力；不得把 CLI 能力或未来设计目标描述为已有 Web 功能。
+- Web 可以建立个案。报告导出不属于当前 Web 已实现能力（M1 无导出入口；浏览器导出属 M2）。CLI 的 `export` 只作用于 JSON 工作区，不得写成已有 Web 功能。
 - DSM、商业测验条目、常模、计分规则与真实患者资料不得写入仓库。
 
 ## Brand Commitments
