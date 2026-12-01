@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { fillNewCaseId, openCaseTools } from './workspace-helpers'
 
 // PT-05 browser check against the real backend: R13-AC1 — a paragraph that
 // matches the protected-content screen (a norm table) is held back before
@@ -18,9 +19,10 @@ test('R13-AC1 norm table paragraph is held back', async ({ page }) => {
 
   // Fresh case, confirm the synthetic-only notice (same flow as upload.e2e).
   const caseId = `e2e-r13-${Date.now()}`
-  await page.getByLabel('New case ID').fill(caseId)
+  await fillNewCaseId(page, caseId)
   await page.getByRole('button', { name: 'Create case' }).click()
   await expect(page.getByRole('combobox', { name: 'Case', exact: true })).toHaveValue(caseId)
+  await openCaseTools(page)
 
   await page.getByRole('button', { name: 'Upload material' }).click()
   const upload = page.locator('.upload-panel')

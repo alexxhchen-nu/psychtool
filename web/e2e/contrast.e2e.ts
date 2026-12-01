@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { createRequire } from 'node:module'
-import { openSyntheticWorkspace } from './workspace-helpers'
+import { openCaseTools, openSyntheticWorkspace } from './workspace-helpers'
 
 // PT-10: WCAG 2.x contrast on the SPA, reusing the prototype harness
 // (web/scripts/contrast.js). Text ≥4.5:1 normal, ≥3:1 large; non-text /
@@ -35,6 +35,7 @@ function formatFailures(rows: ContrastRow[]): string {
 test('contrast check has 0 failures on the three-column workspace', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await openSyntheticWorkspace(page)
+  await openCaseTools(page)
   // Close the paste panel left open by setup so the audit is of the
   // three-column workspace, not an off-layout upload-result control.
   const pasteToggle = page.getByRole('button', { name: 'Paste synthetic text' })

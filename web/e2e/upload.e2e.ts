@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { fillNewCaseId, openCaseTools } from './workspace-helpers'
 
 // PT-04 browser check against the real backend (webServer in
 // playwright.config.ts): R2-AC1 (.txt/.md upload with versioning and
@@ -20,9 +21,10 @@ test('upload: R2-AC3 confirmation gate, R2-AC1 .md upload + suggestions, R12 pdf
 
   // Create a fresh case; the file form must start gated (R2-AC3).
   const caseId = `e2e-upload-${Date.now()}`
-  await page.getByLabel('New case ID').fill(caseId)
+  await fillNewCaseId(page, caseId)
   await page.getByRole('button', { name: 'Create case' }).click()
   await expect(page.getByRole('combobox', { name: 'Case', exact: true })).toHaveValue(caseId)
+  await openCaseTools(page)
 
   await page.getByRole('button', { name: 'Upload material' }).click()
   const upload = page.locator('.upload-panel')

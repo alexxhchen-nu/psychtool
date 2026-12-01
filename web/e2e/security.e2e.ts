@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { fillNewCaseId } from './workspace-helpers'
 
 // PT-03 security baseline against the real backend serving the built SPA
 // (webServer in playwright.config.ts). The backend runs the offline
@@ -52,7 +53,7 @@ test('security: CSP header on the page, no CSP console errors, API needs the tok
 
   // 2. The app loads and creates a case over the token-authenticated API.
   const caseId = `e2e-sec-${Date.now()}`
-  await page.getByLabel('New case ID').fill(caseId)
+  await fillNewCaseId(page, caseId)
   await page.getByRole('button', { name: 'Create case' }).click()
   await expect(page.getByRole('combobox', { name: 'Case', exact: true })).toHaveValue(caseId)
 

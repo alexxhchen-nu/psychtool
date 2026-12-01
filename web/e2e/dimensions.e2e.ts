@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { fillNewCaseId, openCaseTools } from './workspace-helpers'
 
 // PT-08 (GROK-38) browser check against the real backend: R7 — dimensions
 // come only from her uploaded list, unsure mappings stay "Needs review",
@@ -58,9 +59,10 @@ async function setupCase(page: import('@playwright/test').Page, prefix: string, 
   await page.goto('/')
 
   const caseId = `${prefix}-${Date.now()}`
-  await page.getByLabel('New case ID').fill(caseId)
+  await fillNewCaseId(page, caseId)
   await page.getByRole('button', { name: 'Create case' }).click()
   await expect(page.getByRole('combobox', { name: 'Case', exact: true })).toHaveValue(caseId)
+  await openCaseTools(page)
 
   await page.getByRole('button', { name: 'Upload material' }).click()
   const upload = page.locator('.upload-panel')
@@ -113,6 +115,7 @@ async function setupCase(page: import('@playwright/test').Page, prefix: string, 
   const picker = page.getByRole('combobox', { name: 'Case', exact: true })
   await picker.selectOption(caseId)
   await expect(picker).toHaveValue(caseId)
+  await openCaseTools(page)
   return caseId
 }
 
@@ -227,6 +230,7 @@ test('R7-AC4 Change to… assigns the new dimension, marks Confirmed by you, and
 
   await page.reload()
   await page.getByRole('combobox', { name: 'Case', exact: true }).selectOption(caseId)
+  await openCaseTools(page)
   await page.getByRole('button', { name: 'Dimensions' }).click()
   const reloadedRow = page
     .locator('.dimensions-panel')

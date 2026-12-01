@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process'
 import { expect, test } from '@playwright/test'
+import { fillNewCaseId, openCaseTools } from './workspace-helpers'
 
 // PT-09 chunk 3 (GROK-39, R6 / ADR 0018) browser check against the real
 // backend (FakeTransport, synthetic data only): after a category correction
@@ -31,9 +32,10 @@ test('R6: category correction shows the server toast, keeps unsaved text, invali
 
   // 1. Create a case and upload one synthetic note (API, after UI confirm).
   const caseId = `e2e-r6-${Date.now()}`
-  await page.getByLabel('New case ID').fill(caseId)
+  await fillNewCaseId(page, caseId)
   await page.getByRole('button', { name: 'Create case' }).click()
   await expect(page.getByRole('combobox', { name: 'Case', exact: true })).toHaveValue(caseId)
+  await openCaseTools(page)
 
   await page.getByRole('button', { name: 'Upload material' }).click()
   const upload = page.locator('.upload-panel')
@@ -156,6 +158,7 @@ test('R6: category correction shows the server toast, keeps unsaved text, invali
   await expect(page.getByText('Unsaved changes')).toBeVisible()
 
   // 4. Change the cited item's category in the Evidence panel.
+  await openCaseTools(page)
   await page.getByRole('button', { name: 'Evidence' }).click()
   // The category select lives on the list item, beside the evidence-item button
   // (same locator pattern as categories.e2e.ts).

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { fillNewCaseId, openCaseTools } from './workspace-helpers'
 
 // R1-AC2 browser check: two cases with different pasted synthetic text and
 // accepted evidence each; switching the topbar Case combobox must show only
@@ -22,11 +23,12 @@ async function createCaseWithEvidence(
   materialId: string,
   text: string,
 ) {
-  await page.getByLabel('New case ID').fill(caseId)
+  await fillNewCaseId(page, caseId)
   await page.getByRole('button', { name: 'Create case' }).click()
   const casePicker = page.getByRole('combobox', { name: 'Case', exact: true })
   await expect(casePicker).toHaveValue(caseId)
 
+  await openCaseTools(page)
   await page.getByRole('button', { name: 'Paste synthetic text' }).click()
   const pastePanel = page.locator('.paste-panel')
   await pastePanel.getByLabel(/Anonymous material ID/).fill(materialId)

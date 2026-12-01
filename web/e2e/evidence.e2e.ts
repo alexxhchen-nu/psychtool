@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { fillNewCaseId, openCaseTools } from './workspace-helpers'
 
 // PT-06 (GROK-36) browser check against the real backend: R4 — evidence is
 // for the clinician's review, not a conclusion. R4-AC1: every evidence item
@@ -29,9 +30,10 @@ test('R4-AC1 R4-AC2 R4-AC3 evidence items list quote, material, version, paragra
   await page.goto('/')
 
   const caseId = `e2e-r4-${Date.now()}`
-  await page.getByLabel('New case ID').fill(caseId)
+  await fillNewCaseId(page, caseId)
   await page.getByRole('button', { name: 'Create case' }).click()
   await expect(page.getByRole('combobox', { name: 'Case', exact: true })).toHaveValue(caseId)
+  await openCaseTools(page)
 
   await page.getByRole('button', { name: 'Upload material' }).click()
   const upload = page.locator('.upload-panel')
@@ -137,9 +139,10 @@ test('R4-AC2 click scrolls the source paragraph into view and highlights the exa
   await page.setViewportSize({ width: 1280, height: 720 })
   await page.goto('/')
   const caseId = `e2e-r4-scroll-${Date.now()}`
-  await page.getByLabel('New case ID').fill(caseId)
+  await fillNewCaseId(page, caseId)
   await page.getByRole('button', { name: 'Create case' }).click()
   await expect(page.getByRole('combobox', { name: 'Case', exact: true })).toHaveValue(caseId)
+  await openCaseTools(page)
   await page.getByRole('button', { name: 'Upload material' }).click()
   const upload = page.locator('.upload-panel')
   await upload
